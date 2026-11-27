@@ -201,7 +201,7 @@ const products = [
     type: "Creams",
     brand: "Torriden",
     image: "assets/products/torriden-dive-in-low-molecular-hyaluronic-acid-soothing-cream-100ml.jpg",
-    price: 6155,
+    price: 7800,
     color: "#0b1620",
     note: "Hydrating cream for fresh, comfortable skin.",
     description: "A soothing hydration cream for customers who want moisture without a heavy, greasy finish.",
