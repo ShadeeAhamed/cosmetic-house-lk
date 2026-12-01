@@ -1238,6 +1238,33 @@ http
       return;
     }
 
+    if (request.method === "GET" && url.pathname === "/api/auth/session") {
+      const authorization = String(request.headers.authorization || "");
+      const token = authorization.startsWith("Bearer ") ? authorization.slice(7).trim() : "";
+      const session = authSessions.get(token);
+      if (!session || session.expiresAt < Date.now()) {
+        if (token) authSessions.delete(token);
+        sendJson(response, 401, { ok: false, message: "Session expired. Please sign in again." }, origin);
+        return;
+      }
+      const user = users.find((item) => normalizeContact(item.contact) === session.contact);
+      if (!user || user.disabled || user.verificationStatus === "pending") {
+        authSessions.delete(token);
+        sendJson(response, 401, { ok: false, message: "Session is no longer valid. Please sign in again." }, origin);
+        return;
+      }
+      sendJson(response, 200, { ok: true, user: publicUser(user) }, origin);
+      return;
+    }
+
+    if (request.method === "POST" && url.pathname === "/api/auth/logout") {
+      const authorization = String(request.headers.authorization || "");
+      const token = authorization.startsWith("Bearer ") ? authorization.slice(7).trim() : "";
+      if (token) authSessions.delete(token);
+      sendJson(response, 200, { ok: true }, origin);
+      return;
+    }
+
     if (request.method === "POST" && url.pathname === "/api/auth/login") {
       if (!allowRate(request, "login", 8, 15 * 60_000)) {
         sendJson(response, 429, { ok: false, message: "Too many login attempts. Please try again later." }, origin);
