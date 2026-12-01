@@ -2,11 +2,19 @@ import http from "node:http";
 import { dailyContentKit, dueReminders, peakTimes, addContentToQueue } from "./social-automation-engine.mjs";
 
 const port = Number(process.env.AUTOMATION_PORT || 8789);
+const automationToken = String(process.env.AUTOMATION_API_TOKEN || "").trim();
 
-function readBody(request) {
+function readBody(request, maxBytes = 256 * 1024) {
   return new Promise((resolve, reject) => {
     let body = "";
+    let size = 0;
     request.on("data", (chunk) => {
+      size += chunk.length;
+      if (size > maxBytes) {
+        reject(new Error("Request body is too large."));
+        request.resume();
+        return;
+      }
       body += chunk;
     });
     request.on("end", () => resolve(body));
@@ -44,6 +52,10 @@ http
     }
 
     if (request.method === "POST" && url.pathname === "/automation/queue") {
+      if (!automationToken || request.headers.authorization !== `Bearer ${automationToken}`) {
+        send(response, 401, JSON.stringify({ error: "Unauthorized" }));
+        return;
+      }
       const payload = JSON.parse((await readBody(request)) || "{}");
       send(response, 200, JSON.stringify(await addContentToQueue(payload), null, 2));
       return;
