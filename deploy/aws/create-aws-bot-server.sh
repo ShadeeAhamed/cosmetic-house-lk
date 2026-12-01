@@ -8,8 +8,8 @@ AMI_ID="ami-0a56f8447277affd8"
 INSTANCE_TYPE="t3.micro"
 SSH_CIDR="${SSH_CIDR:-}"
 
-if [[ -z "$SSH_CIDR" ]]; then
-  echo "Set SSH_CIDR to your trusted public IP range (for example, 203.0.113.10/32) before running this script."
+if [[ -z "$SSH_CIDR" || "$SSH_CIDR" == "0.0.0.0/0" || "$SSH_CIDR" == "::/0" ]]; then
+  echo "Set SSH_CIDR to a trusted, restricted public IP range (for example, 203.0.113.10/32). World-open SSH is not allowed."
   exit 1
 fi
 
