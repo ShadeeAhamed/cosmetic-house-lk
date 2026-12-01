@@ -2233,6 +2233,9 @@ ordersButton?.addEventListener("click", async () => {
   await loadCustomerOrders();
 });
 document.querySelector("[data-logout]")?.addEventListener("click", () => {
+  if (authApiBase && state.sessionToken) {
+    fetch(`${authApiBase}/api/auth/logout`, { method: "POST", headers: customerAuthHeaders() }).catch(() => {});
+  }
   state.account = null;
   state.sessionToken = "";
   isLoggedIn = false;
@@ -2851,6 +2854,26 @@ async function initStorefront() {
     isLoggedIn = Boolean(state.account);
   } catch {
     state.account = null;
+  }
+  if (authApiBase && state.account && state.sessionToken) {
+    try {
+      const response = await fetch(`${authApiBase}/api/auth/session`, { headers: customerAuthHeaders(), cache: "no-store" });
+      if (response.status === 401) {
+        state.account = null;
+        state.sessionToken = "";
+        isLoggedIn = false;
+        localStorage.removeItem("cosmetic-house-account");
+        sessionStorage.removeItem("cosmetic-house-session-token");
+      } else if (response.ok) {
+        const payload = await readApiJson(response);
+        if (payload.ok && payload.user) {
+          state.account = payload.user;
+          localStorage.setItem("cosmetic-house-account", JSON.stringify(state.account));
+        }
+      }
+    } catch {
+      // Keep the local account visible when the account service is temporarily offline.
+    }
   }
   updateAccountButton();
   autofillOrderForm();
