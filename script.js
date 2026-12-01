@@ -1759,7 +1759,7 @@ function showCancellationSaved(orderId, reason) {
   orderStatusPanel.hidden = false;
   orderStatusPanel.innerHTML = `
     <strong>Cancellation saved</strong>
-    <p>Order reference <b>${orderId}</b> was cancelled. Reason: ${escapeHtml(reason)}</p>
+    <p>Order reference <b>${escapeHtml(orderId)}</b> was cancelled. Reason: ${escapeHtml(reason)}</p>
   `;
 }
 
