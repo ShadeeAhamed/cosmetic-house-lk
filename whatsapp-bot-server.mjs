@@ -758,14 +758,14 @@ function readBody(request, maxBytes = 1024 * 1024) {
     request.on("data", (chunk) => {
       size += chunk.length;
       if (size > maxBytes) {
-        reject(new Error("Request body is too large."));
-        request.resume();
+        request.destroy();
+        resolve("");
         return;
       }
       body += chunk;
     });
     request.on("end", () => resolve(body));
-    request.on("error", reject);
+    request.on("error", () => resolve(""));
   });
 }
 
@@ -1434,7 +1434,13 @@ http
     }
 
     if (request.method === "POST" && url.pathname === "/preview") {
-      const payload = JSON.parse((await readBody(request)) || "{}");
+      let payload;
+      try {
+        payload = JSON.parse((await readBody(request)) || "{}");
+      } catch {
+        send(response, 400, "Invalid JSON");
+        return;
+      }
       const message = payload.message || "";
       send(response, 200, JSON.stringify({ intent: detectIntent(message), botName, reply: buildReply(message, payload.from || "preview") }, null, 2), "application/json");
       return;
