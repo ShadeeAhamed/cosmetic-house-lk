@@ -182,3 +182,15 @@ After publishing:
 3. Connect Instagram and Facebook profiles to the same domain.
 4. Keep the business name written consistently as `Cosmetic House LK` and `cosmetichouse.lk`.
 5. Post useful product and routine pages regularly so Google has more real content to rank.
+
+## Security hardening and production requirements
+
+- The admin API fails closed unless a strong `ADMIN_PIN` is configured on the private server. Do not put this value in frontend files or commit real secrets.
+- Customer cart, wishlist, profile, and order-history APIs require a short-lived server-issued sign-in token. Customers may need to sign in again after a backend restart.
+- Meta webhook POST requests are verified using `META_APP_SECRET`; configure the same Meta app secret in both bot services before enabling webhook delivery. Unsigned requests are rejected.
+- PayHere notifications are checked against the configured merchant ID, signature, LKR currency, and stored order amount. Checkout prices are resolved from the server catalog, not browser-submitted prices.
+- Configure unique random values for `WHATSAPP_VERIFY_TOKEN`, `META_VERIFY_TOKEN`, `META_APP_SECRET`, `ADMIN_PIN`, and `AUTOMATION_API_TOKEN` in the hosting provider's secret settings. Never commit real values.
+- The social automation queue endpoint requires `Authorization: Bearer <AUTOMATION_API_TOKEN>`.
+- Request bodies are size-limited; login, OTP, order, visit, and payment-start endpoints have basic rate limits.
+
+These controls are application-level hardening; verify the live hosting configuration and perform a fresh deployment before treating them as active on the public site.
