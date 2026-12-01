@@ -36,6 +36,12 @@ Keep the main website DNS as GitHub Pages. The bot subdomain can point to AWS se
 
 ## Upload Project
 
+Run the provisioning script from a trusted workstation with your SSH source IP restricted:
+
+```bash
+SSH_CIDR=YOUR_PUBLIC_IP/32 ./deploy/aws/create-aws-bot-server.sh
+```
+
 On the EC2 server:
 
 ```bash
