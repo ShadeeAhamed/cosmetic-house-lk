@@ -76,6 +76,8 @@ The Node backend includes:
 - `POST /api/auth/request-otp`
 - `POST /api/auth/verify-otp`
 - `POST /api/auth/login`
+- `GET /api/auth/session`
+- `POST /api/auth/logout`
 - `GET /api/users`
 - `PUT /api/users/profile`
 - `POST /api/orders`
