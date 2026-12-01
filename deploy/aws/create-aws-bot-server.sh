@@ -6,6 +6,12 @@ SERVER_NAME="cosmetic-house-bot-server"
 SG_NAME="cosmetic-house-bot-sg"
 AMI_ID="ami-0a56f8447277affd8"
 INSTANCE_TYPE="t3.micro"
+SSH_CIDR="${SSH_CIDR:-}"
+
+if [[ -z "$SSH_CIDR" ]]; then
+  echo "Set SSH_CIDR to your trusted public IP range (for example, 203.0.113.10/32) before running this script."
+  exit 1
+fi
 
 echo "Creating Cosmetic House bot server in ${REGION}..."
 
@@ -42,7 +48,8 @@ if [[ "$SG_ID" == "None" || -z "$SG_ID" ]]; then
     --output text)"
 fi
 
-for PORT in 22 80 443; do
+# Keep web traffic public, but restrict SSH to the operator's explicit IP range.
+for PORT in 80 443; do
   aws ec2 authorize-security-group-ingress \
     --region "$REGION" \
     --group-id "$SG_ID" \
@@ -50,6 +57,11 @@ for PORT in 22 80 443; do
     --port "$PORT" \
     --cidr 0.0.0.0/0 >/dev/null 2>&1 || true
 done
+
+aws ec2 revoke-security-group-ingress \
+  --region "$REGION" --group-id "$SG_ID" --protocol tcp --port 22 --cidr 0.0.0.0/0 >/dev/null 2>&1 || true
+aws ec2 authorize-security-group-ingress \
+  --region "$REGION" --group-id "$SG_ID" --protocol tcp --port 22 --cidr "$SSH_CIDR" >/dev/null 2>&1 || true
 
 USER_DATA_FILE="$(mktemp)"
 cat > "$USER_DATA_FILE" <<'USERDATA'
@@ -74,13 +86,13 @@ BOT_NAME=Sophia
 SITE_ORIGIN=https://cosmetichouse.com.lk
 PAYMENT_PUBLIC_URL=https://bot.cosmetichouse.com.lk
 
-WHATSAPP_VERIFY_TOKEN=cosmetic-house-verify-token
+WHATSAPP_VERIFY_TOKEN=
 WHATSAPP_ACCESS_TOKEN=PASTE_VALID_META_TOKEN
 WHATSAPP_PHONE_NUMBER_ID=PASTE_PHONE_NUMBER_ID
 WHATSAPP_BUSINESS_ACCOUNT_ID=PASTE_WABA_ID
 OWNER_WHATSAPP_NUMBER=94762245570
 
-META_VERIFY_TOKEN=cosmetic-house-sophia-2026
+META_VERIFY_TOKEN=
 META_PAGE_ACCESS_TOKEN=PASTE_VALID_PAGE_TOKEN
 FACEBOOK_PAGE_ID=100479986307153
 INSTAGRAM_BUSINESS_ACCOUNT_ID=17841457707598807
@@ -89,6 +101,9 @@ FACEBOOK_DIRECT_API_ENABLED=false
 PAYHERE_MODE=sandbox
 PAYHERE_MERCHANT_ID=
 PAYHERE_MERCHANT_SECRET=
+META_APP_SECRET=
+ADMIN_PIN=
+AUTOMATION_API_TOKEN=
 ENVFILE
 
 chown -R ubuntu:ubuntu /opt/cosmetic-house-lk
