@@ -352,7 +352,7 @@ const state = {
   currentProductIndex: null,
   currentOrderId: null,
   account: null,
-  sessionToken: localStorage.getItem("cosmetic-house-session-token") || "",
+  sessionToken: sessionStorage.getItem("cosmetic-house-session-token") || "",
 };
 
 function escapeHtml(value) {
@@ -2226,7 +2226,7 @@ document.querySelector("[data-logout]")?.addEventListener("click", () => {
   state.sessionToken = "";
   isLoggedIn = false;
   localStorage.removeItem("cosmetic-house-account");
-  localStorage.removeItem("cosmetic-house-session-token");
+  sessionStorage.removeItem("cosmetic-house-session-token");
   updateAccountButton();
   profileDialog?.close();
   showToast("Logged out");
@@ -2718,7 +2718,7 @@ async function handleAuthSubmit() {
     }
   }
   localStorage.setItem("cosmetic-house-account", JSON.stringify(state.account));
-  if (state.sessionToken) localStorage.setItem("cosmetic-house-session-token", state.sessionToken);
+  if (state.sessionToken) sessionStorage.setItem("cosmetic-house-session-token", state.sessionToken);
   sessionStorage.setItem("cosmetic-house-login-dismissed", "true");
   isLoggedIn = true;
   updateAccountButton();
