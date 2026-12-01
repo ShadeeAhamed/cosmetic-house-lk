@@ -2,7 +2,7 @@ const apiBase = (window.COSMETIC_HOUSE_PAYMENT_API || "").replace(/\/$/, "");
 const orderStatuses = ["New Order", "Checkout Started", "Pending", "Confirmed", "Packed", "Dispatched", "Delivered", "Cancelled"];
 
 const state = {
-  pin: localStorage.getItem("cosmetic-house-admin-pin") || "",
+  pin: sessionStorage.getItem("cosmetic-house-admin-pin") || "",
   orders: [],
   users: [],
   visits: [],
@@ -273,7 +273,7 @@ function printInvoice(id) {
 document.querySelector("[data-admin-login]").addEventListener("submit", (event) => {
   event.preventDefault();
   state.pin = pinInput.value.trim();
-  localStorage.setItem("cosmetic-house-admin-pin", state.pin);
+  sessionStorage.setItem("cosmetic-house-admin-pin", state.pin);
   fetchOrders();
 });
 
