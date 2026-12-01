@@ -872,7 +872,13 @@ async function sendOtp(contact, code) {
 }
 
 function send(response, status, body, contentType = "text/plain") {
-  response.writeHead(status, { "Content-Type": contentType });
+  response.writeHead(status, {
+    "Content-Type": `${contentType}; charset=utf-8`,
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Cache-Control": "no-store",
+  });
   response.end(body);
 }
 
@@ -1190,7 +1196,7 @@ http
         const expiresAt = Date.now() + 10 * 60 * 1000;
         const delivery = await sendOtp(contact, code);
         if (!delivery.ok) throw new Error(delivery.message || "Verification code could not be sent.");
-        otpSessions.set(contact, { code, expiresAt, attempts: 0, profile: payload.profile || {}, password: String(payload.password || "") });
+        otpSessions.set(contact, { code, expiresAt, attempts: 0, profile: payload.profile || {} });
         sendJson(response, 200, { ok: true, message: "Verification code sent." }, origin);
       } catch (error) {
         sendJson(response, 400, { ok: false, message: error.message }, origin);
@@ -1218,7 +1224,6 @@ http
           ...session.profile,
           ...payload.profile,
           contact,
-          password: session.password,
           verificationStatus: "verified",
           verifiedAt: new Date().toISOString(),
         });
