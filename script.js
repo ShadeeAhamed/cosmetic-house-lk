@@ -371,6 +371,17 @@ function customerAuthHeaders(extra = {}) {
   return headers;
 }
 
+function safeImageSource(value) {
+  const source = String(value || "");
+  return /^(?:assets\/[A-Za-z0-9_./-]+|https:\/\/[A-Za-z0-9.-]+\/[A-Za-z0-9_./%-]+(?:\?[A-Za-z0-9_=&%-]*)?)$/.test(source)
+    ? escapeHtml(source)
+    : "cosmetic-house-logo.jpeg";
+}
+
+function safeProductColor(value) {
+  return /^#[0-9a-f]{3,8}$/i.test(String(value || "")) ? value : "#f3dbe8";
+}
+
 let catalogLoaded = false;
 let isLoggedIn = false;
 let authMode = "login";
@@ -489,7 +500,7 @@ function slugify(value) {
 }
 
 function productPageUrl(product) {
-  return `products/${product.slug}.html`;
+  return `products/${encodeURIComponent(String(product.slug || "").replace(/[^a-z0-9-]/gi, ""))}.html`;
 }
 
 function categoryPageUrl(category) {
@@ -651,14 +662,14 @@ function productInitials(name) {
 }
 
 function productImageMarkup(product, mode = "card") {
-  const imageSrc = `${product.image}?v=20260521c`;
+  const imageSrc = `${safeImageSource(product.image)}?v=20260521c`;
   const errorAction =
     mode === "card"
       ? "this.onerror=null;this.src='cosmetic-house-logo.jpeg';this.closest('.real-product-frame')?.classList.add('has-image','fallback-image');"
       : "this.onerror=null;this.src='cosmetic-house-logo.jpeg';this.closest('.real-product-frame')?.classList.add('has-image','fallback-image');";
   return `
-    <div class="${mode === "detail" ? "dialog-photo" : "product-photo"} real-product-frame has-image" style="--photo-color: ${product.color}">
-      <img class="product-main-image" src="${imageSrc}" alt="${product.name}" loading="${mode === "card" ? "lazy" : "eager"}" decoding="async" onload="this.closest('.real-product-frame')?.classList.add('has-image');" onerror="${errorAction}" />
+    <div class="${mode === "detail" ? "dialog-photo" : "product-photo"} real-product-frame has-image" style="--photo-color: ${safeProductColor(product.color)}">
+      <img class="product-main-image" src="${imageSrc}" alt="${escapeHtml(product.name)}" loading="${mode === "card" ? "lazy" : "eager"}" decoding="async" onload="this.closest('.real-product-frame')?.classList.add('has-image');" onerror="${errorAction}" />
     </div>
   `;
 }
@@ -710,7 +721,7 @@ function renderHeroMix() {
     .map(
       (product) => `
         <div class="hero-mix-card real-product-frame missing-image" style="--photo-color:${product.color}">
-          <img src="${product.image}?v=20260521c" alt="${product.name}" loading="eager" decoding="async" onload="this.closest('.real-product-frame').classList.remove('missing-image');this.closest('.real-product-frame').classList.add('has-image');" onerror="this.closest('.hero-mix-card')?.remove();" />
+          <img src="${safeImageSource(product.image)}?v=20260521c" alt="${escapeHtml(product.name)}" loading="eager" decoding="async" onload="this.closest('.real-product-frame').classList.remove('missing-image');this.closest('.real-product-frame').classList.add('has-image');" onerror="this.closest('.hero-mix-card')?.remove();" />
         </div>
       `,
     )
@@ -829,21 +840,21 @@ function renderProducts() {
       const rating = productRating(product);
       return `
         <article class="product-card" data-product-index="${index}">
-          <a class="product-open" href="${productPageUrl(product)}" aria-label="Open ${product.name}">
+          <a class="product-open" href="${productPageUrl(product)}" aria-label="Open ${escapeHtml(product.name)}">
             ${productImageMarkup(product)}
             <span class="product-ribbon">${productTag(product)}</span>
           </a>
           <div class="body">
             <div class="card-meta-row">
-              <span class="badge">${product.brand} / ${product.category}</span>
-              <button class="wishlist-button${state.wishlist.includes(product.slug) ? " saved" : ""}" type="button" aria-label="Save ${product.name} to wishlist">
+              <span class="badge">${escapeHtml(product.brand)} / ${escapeHtml(product.category)}</span>
+              <button class="wishlist-button${state.wishlist.includes(product.slug) ? " saved" : ""}" type="button" aria-label="Save ${escapeHtml(product.name)} to wishlist">
                 ${state.wishlist.includes(product.slug) ? "Saved" : "Love"}
               </button>
             </div>
-            <a class="product-title" href="${productPageUrl(product)}">${product.name}</a>
+            <a class="product-title" href="${productPageUrl(product)}">${escapeHtml(product.name)}</a>
             <div class="rating-row" aria-label="${rating.rating} out of 5 stars"><span>5 stars</span><small>${rating.rating} (${rating.count})</small></div>
-            <p>${productDisplayNote(product)}</p>
-            <div class="best-for-labels"><span>${product.type}</span><span>${product.category}</span></div>
+            <p>${escapeHtml(productDisplayNote(product))}</p>
+            <div class="best-for-labels"><span>${escapeHtml(product.type)}</span><span>${escapeHtml(product.category)}</span></div>
             <div class="price-row">
               <strong>${money(product.price)}</strong>
               <span>${stockLabel(product)}</span>
@@ -876,9 +887,9 @@ function renderPhotoList() {
             <img src="${product.image}?v=20260521c" alt="${product.name}" loading="lazy" onerror="this.onerror=null;this.src='cosmetic-house-logo.jpeg';this.closest('.real-product-frame')?.classList.add('fallback-image');" />
           </div>
           <div>
-            <span class="badge">${product.brand}</span>
-            <h3>${product.name}</h3>
-            <p>${productDisplayNote(product)}</p>
+            <span class="badge">${escapeHtml(product.brand)}</span>
+            <h3>${escapeHtml(product.name)}</h3>
+            <p>${escapeHtml(productDisplayNote(product))}</p>
             <strong>${money(product.price)}</strong>
             <a class="text-button" href="${productPageUrl(product)}">View details</a>
           </div>
@@ -1011,9 +1022,9 @@ function renderProductPage(index) {
     </div>
     <div class="product-page-body">
       <div>
-        <p class="eyebrow">${product.brand} / ${product.category}</p>
-        <h2>${product.name}</h2>
-        <p>${product.description}</p>
+        <p class="eyebrow">${escapeHtml(product.brand)} / ${escapeHtml(product.category)}</p>
+        <h2>${escapeHtml(product.name)}</h2>
+        <p>${escapeHtml(product.description)}</p>
         <div class="rating-row detail-rating" aria-label="${rating.rating} out of 5 stars"><span>5 stars</span><small>${rating.rating} out of 5 - ${rating.count} reviews</small></div>
             <div class="price-row">
               <strong>${money(product.price)}</strong>
@@ -1027,12 +1038,12 @@ function renderProductPage(index) {
           <span>COD / bank / card ready</span>
         </div>
       <div class="detail-list">
-        <article><strong>Why use it</strong><span>${product.benefits.join(", ")}.</span></article>
-        <article><strong>Best for</strong><span>${product.bestFor}</span></article>
-        <article><strong>Ingredient focus</strong><span>${ingredientFocus(product)}</span></article>
-        <article><strong>Best to use with</strong><span>${product.useWith}</span></article>
-        <article><strong>Routine pairing</strong><span>${pairingRecommendation(product)}</span></article>
-        <article><strong>How to use</strong><span>${product.routine}</span></article>
+        <article><strong>Why use it</strong><span>${escapeHtml(product.benefits.join(", "))}.</span></article>
+        <article><strong>Best for</strong><span>${escapeHtml(product.bestFor)}</span></article>
+        <article><strong>Ingredient focus</strong><span>${escapeHtml(ingredientFocus(product))}</span></article>
+        <article><strong>Best to use with</strong><span>${escapeHtml(product.useWith)}</span></article>
+        <article><strong>Routine pairing</strong><span>${escapeHtml(pairingRecommendation(product))}</span></article>
+        <article><strong>How to use</strong><span>${escapeHtml(product.routine)}</span></article>
         <article><strong>Delivery</strong><span>Estimated delivery is usually 2-5 working days after confirmation, depending on city and courier flow.</span></article>
         <article><strong>FAQ</strong><span>Patch test first. Avoid using too many actives together. Message us if you need routine matching before ordering.</span></article>
       </div>
@@ -1045,7 +1056,7 @@ function renderProductPage(index) {
           ? `<div class="related-products"><strong>Complete the routine</strong><div>${related
               .map((item) => {
                 const relatedIndex = products.indexOf(item);
-                return `<button type="button" data-view-related="${relatedIndex}">${item.name}<span>${money(item.price)}</span></button>`;
+                return `<button type="button" data-view-related="${relatedIndex}">${escapeHtml(item.name)}<span>${money(item.price)}</span></button>`;
               })
               .join("")}</div></div>`
           : ""
@@ -1053,7 +1064,7 @@ function renderProductPage(index) {
       ${
         recent.length
           ? `<div class="related-products"><strong>Recently viewed</strong><div>${recent
-              .map((item) => `<button type="button" data-view-related="${products.indexOf(item)}">${item.name}<span>${money(item.price)}</span></button>`)
+              .map((item) => `<button type="button" data-view-related="${products.indexOf(item)}">${escapeHtml(item.name)}<span>${money(item.price)}</span></button>`)
               .join("")}</div></div>`
           : ""
       }
@@ -1095,7 +1106,7 @@ function renderCart() {
           (product, index) => `
             <div class="cart-item">
               <div>
-                <strong>${product.name}</strong>
+                <strong>${escapeHtml(product.name)}</strong>
                 <small>${money(product.price)}</small>
               </div>
               <button type="button" data-remove="${index}">Remove</button>
@@ -1396,8 +1407,8 @@ function renderCartRecommendations() {
           return `
             <article class="mini-product">
               <div>
-                <span>${product.category}</span>
-                <p>${product.name}</p>
+                <span>${escapeHtml(product.category)}</span>
+                <p>${escapeHtml(product.name)}</p>
                 <small>${money(product.price)}</small>
               </div>
               <button type="button" data-add-recommendation="${index}">Add</button>
@@ -1424,7 +1435,7 @@ function renderSearchSuggestions() {
       (product) => `
         <a href="${productPageUrl(product)}">
           <img src="${product.image}?v=20260521c" alt="" loading="lazy" onerror="this.onerror=null;this.src='cosmetic-house-logo.jpeg';" />
-          <span><strong>${product.name}</strong><small>${product.brand} - ${money(product.price)}</small></span>
+          <span><strong>${escapeHtml(product.name)}</strong><small>${escapeHtml(product.brand)} - ${money(product.price)}</small></span>
         </a>
       `,
     )
@@ -1738,7 +1749,7 @@ function showOrderSuccess(orderId) {
   orderStatusPanel.hidden = false;
   orderStatusPanel.innerHTML = `
     <strong>Order submitted</strong>
-    <p>Your order ID is <b>${orderId}</b>. It is now saved for admin review.</p>
+    <p>Your order ID is <b>${escapeHtml(orderId)}</b>. It is now saved for admin review.</p>
   `;
 }
 
@@ -1748,7 +1759,7 @@ function showCancellationSaved(orderId, reason) {
   orderStatusPanel.hidden = false;
   orderStatusPanel.innerHTML = `
     <strong>Cancellation saved</strong>
-    <p>Order reference <b>${orderId}</b> was cancelled. Reason: ${reason}</p>
+    <p>Order reference <b>${orderId}</b> was cancelled. Reason: ${escapeHtml(reason)}</p>
   `;
 }
 
@@ -2817,7 +2828,7 @@ assetFile?.addEventListener("change", () => {
   const file = assetFile.files?.[0];
   if (!file || !assetPreview || !assetFilename || !assetProduct) return;
   const url = URL.createObjectURL(file);
-  assetPreview.innerHTML = `<img src="${url}" alt="Product preview" />`;
+  assetPreview.innerHTML = `<img src="${escapeHtml(url)}" alt="Product preview" />`;
   assetFilename.textContent = `Save as: ${assetProduct.value}`;
 });
 
