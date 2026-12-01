@@ -18,6 +18,7 @@ This project is ready for WhatsApp Business automation, but Meta must approve an
 4. `WHATSAPP_PHONE_NUMBER_ID`.
 5. A permanent `WHATSAPP_ACCESS_TOKEN`.
 6. A public HTTPS webhook URL for this bot server.
+7. The Meta App Secret (`META_APP_SECRET`) used to verify signed webhook requests.
 
 ## Local preview
 
@@ -48,6 +49,7 @@ PORT=8787
 BUSINESS_NAME=Cosmetic House
 BOT_NAME=Sophia
 WHATSAPP_VERIFY_TOKEN=choose_a_private_verify_token
+META_APP_SECRET=your_meta_app_secret
 WHATSAPP_ACCESS_TOKEN=your_meta_permanent_access_token
 WHATSAPP_PHONE_NUMBER_ID=your_meta_phone_number_id
 WHATSAPP_BUSINESS_ACCOUNT_ID=your_meta_whatsapp_business_account_id
