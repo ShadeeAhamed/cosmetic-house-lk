@@ -61,13 +61,13 @@ BUSINESS_NAME=Cosmetic House
 BOT_NAME=Sophia
 SITE_ORIGIN=https://cosmetichouse.com.lk
 
-WHATSAPP_VERIFY_TOKEN=cosmetic-house-verify-token
+WHATSAPP_VERIFY_TOKEN=generate_a_unique_random_secret
 WHATSAPP_ACCESS_TOKEN=PASTE_LONG_LIVED_OR_SYSTEM_USER_TOKEN
 WHATSAPP_PHONE_NUMBER_ID=PASTE_PHONE_NUMBER_ID
 WHATSAPP_BUSINESS_ACCOUNT_ID=PASTE_WABA_ID
 OWNER_WHATSAPP_NUMBER=94762245570
 
-META_VERIFY_TOKEN=cosmetic-house-sophia-2026
+META_VERIFY_TOKEN=generate_a_different_unique_random_secret
 META_PAGE_ACCESS_TOKEN=PASTE_LONG_LIVED_OR_SYSTEM_USER_PAGE_TOKEN
 FACEBOOK_PAGE_ID=100479986307153
 INSTAGRAM_BUSINESS_ACCOUNT_ID=17841457707598807
@@ -76,9 +76,11 @@ FACEBOOK_DIRECT_API_ENABLED=false
 PAYHERE_MODE=sandbox
 PAYHERE_MERCHANT_ID=
 PAYHERE_MERCHANT_SECRET=
-ADMIN_PIN=change-this-before-using-admin
+ADMIN_PIN=generate_a_long_random_admin_secret
 ORDERS_FILE=data/orders.json
 PAYMENT_PUBLIC_URL=https://bot.cosmetichouse.com.lk
+META_APP_SECRET=your_meta_app_secret
+AUTOMATION_API_TOKEN=generate_a_long_random_automation_token
 ```
 
 Do not commit this file to GitHub.
@@ -127,14 +129,14 @@ WhatsApp:
 
 ```text
 Callback URL: https://bot.cosmetichouse.com.lk/webhook
-Verify token: cosmetic-house-verify-token
+Verify token: the value configured in WHATSAPP_VERIFY_TOKEN
 ```
 
 Facebook/Instagram:
 
 ```text
 Callback URL: https://bot.cosmetichouse.com.lk/meta-webhook
-Verify token: cosmetic-house-sophia-2026
+Verify token: the value configured in META_VERIFY_TOKEN
 ```
 
 PayHere notify URL:
@@ -155,4 +157,4 @@ sudo systemctl restart cosmetic-house-whatsapp cosmetic-house-social
 
 ## Important
 
-The server keeps the bots online 24/7, but Meta tokens must still be valid. For real long-term automation, use Meta Business system-user or long-lived tokens instead of short Graph API Explorer tokens.
+The server keeps the bots online 24/7, but Meta tokens must still be valid. Set `META_APP_SECRET`, both random webhook verify tokens, `ADMIN_PIN`, and `AUTOMATION_API_TOKEN` in the private `.env.whatsapp` file before enabling webhook traffic or the admin dashboard. The provisioning script leaves these security-critical values blank rather than installing predictable defaults. Restrict SSH using `SSH_CIDR` (your public IP in CIDR notation) when running the script. For real long-term automation, use Meta Business system-user or long-lived tokens instead of short Graph API Explorer tokens.
