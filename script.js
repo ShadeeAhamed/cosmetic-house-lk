@@ -720,7 +720,7 @@ function renderHeroMix() {
   heroMix.innerHTML = mix
     .map(
       (product) => `
-        <div class="hero-mix-card real-product-frame missing-image" style="--photo-color:${product.color}">
+        <div class="hero-mix-card real-product-frame missing-image" style="--photo-color:${safeProductColor(product.color)}">
           <img src="${safeImageSource(product.image)}?v=20260521c" alt="${escapeHtml(product.name)}" loading="eager" decoding="async" onload="this.closest('.real-product-frame').classList.remove('missing-image');this.closest('.real-product-frame').classList.add('has-image');" onerror="this.closest('.hero-mix-card')?.remove();" />
         </div>
       `,
@@ -883,8 +883,8 @@ function renderPhotoList() {
     .map(
       (product) => `
         <article class="photo-item">
-          <div class="photo-thumb real-product-frame" style="--photo-color: ${product.color}">
-            <img src="${product.image}?v=20260521c" alt="${product.name}" loading="lazy" onerror="this.onerror=null;this.src='cosmetic-house-logo.jpeg';this.closest('.real-product-frame')?.classList.add('fallback-image');" />
+          <div class="photo-thumb real-product-frame" style="--photo-color: ${safeProductColor(product.color)}">
+            <img src="${safeImageSource(product.image)}?v=20260521c" alt="${escapeHtml(product.name)}" loading="lazy" onerror="this.onerror=null;this.src='cosmetic-house-logo.jpeg';this.closest('.real-product-frame')?.classList.add('fallback-image');" />
           </div>
           <div>
             <span class="badge">${escapeHtml(product.brand)}</span>
@@ -960,7 +960,7 @@ function renderReviews() {
 function renderAssetProducts() {
   if (!assetProduct || !assetFilename) return;
   assetProduct.innerHTML = products
-    .map((product) => `<option value="${product.image}">${product.name}</option>`)
+    .map((product) => `<option value="${escapeHtml(safeImageSource(product.image))}">${escapeHtml(product.name)}</option>`)
     .join("");
   assetFilename.textContent = assetProduct.value || "";
 }
@@ -1010,7 +1010,7 @@ function renderProductPage(index) {
         <button type="button" class="active"><img src="${product.image}?v=20260521c" alt="${product.name}" loading="lazy" onerror="this.onerror=null;this.src='cosmetic-house-logo.jpeg';" /></button>
         ${related
           .slice(0, 3)
-          .map((item) => `<button type="button" data-view-related="${products.indexOf(item)}"><img src="${item.image}?v=20260521c" alt="${item.name}" loading="lazy" onerror="this.onerror=null;this.src='cosmetic-house-logo.jpeg';" /></button>`)
+          .map((item) => `<button type="button" data-view-related="${products.indexOf(item)}"><img src="${safeImageSource(item.image)}?v=20260521c" alt="${escapeHtml(item.name)}" loading="lazy" onerror="this.onerror=null;this.src='cosmetic-house-logo.jpeg';" /></button>`)
           .join("")}
       </div>
       <div class="routine-wheel" aria-label="Routine placement">
@@ -1434,7 +1434,7 @@ function renderSearchSuggestions() {
     .map(
       (product) => `
         <a href="${productPageUrl(product)}">
-          <img src="${product.image}?v=20260521c" alt="" loading="lazy" onerror="this.onerror=null;this.src='cosmetic-house-logo.jpeg';" />
+          <img src="${safeImageSource(product.image)}?v=20260521c" alt="" loading="lazy" onerror="this.onerror=null;this.src='cosmetic-house-logo.jpeg';" />
           <span><strong>${escapeHtml(product.name)}</strong><small>${escapeHtml(product.brand)} - ${money(product.price)}</small></span>
         </a>
       `,
@@ -1460,10 +1460,10 @@ function renderQuickView(index) {
     <div class="quick-view-grid">
       ${productImageMarkup(product, "detail")}
       <div>
-        <p class="eyebrow">${product.brand} / ${product.category}</p>
-        <h2>${product.name}</h2>
+        <p class="eyebrow">${escapeHtml(product.brand)} / ${escapeHtml(product.category)}</p>
+        <h2>${escapeHtml(product.name)}</h2>
         <div class="rating-row" aria-label="${rating.rating} out of 5 stars"><span>5 stars</span><small>${rating.rating} (${rating.count})</small></div>
-        <p>${productDisplayNote(product)}</p>
+        <p>${escapeHtml(productDisplayNote(product))}</p>
         <strong class="quick-price">${money(product.price)}</strong>
         ${kokoMarkup(product.price, true)}
         <div class="quick-actions">
