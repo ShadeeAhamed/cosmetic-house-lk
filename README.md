@@ -191,6 +191,7 @@ After publishing:
 - PayHere notifications are checked against the configured merchant ID, signature, LKR currency, and stored order amount. Checkout prices are resolved from the server catalog, not browser-submitted prices.
 - Configure unique random values for `WHATSAPP_VERIFY_TOKEN`, `META_VERIFY_TOKEN`, `META_APP_SECRET`, `ADMIN_PIN`, and `AUTOMATION_API_TOKEN` in the hosting provider's secret settings. Never commit real values.
 - The social automation queue endpoint requires `Authorization: Bearer <AUTOMATION_API_TOKEN>`.
+- See [`SECURITY_AUDIT.md`](SECURITY_AUDIT.md) for the review findings, remaining deployment checks, and production configuration requirements.
 - Request bodies are size-limited; login, OTP, order, visit, and payment-start endpoints have basic rate limits.
 
 These controls are application-level hardening; verify the live hosting configuration and perform a fresh deployment before treating them as active on the public site.
