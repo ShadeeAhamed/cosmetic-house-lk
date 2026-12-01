@@ -1,4 +1,5 @@
 import http from "node:http";
+import crypto from "node:crypto";
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { buildPublicCommentReply, buildSocialReply, recordMessage } from "./social-automation-engine.mjs";
@@ -18,9 +19,10 @@ await loadEnv(".env.whatsapp");
 await loadEnv(".env");
 
 const port = Number(process.env.SOCIAL_BOT_PORT || 8788);
-const verifyToken = String(process.env.META_VERIFY_TOKEN || process.env.WHATSAPP_VERIFY_TOKEN || "cosmetic-house-sophia-2026").trim();
+const verifyToken = String(process.env.META_VERIFY_TOKEN || process.env.WHATSAPP_VERIFY_TOKEN || "").trim();
 const pageAccessToken = process.env.META_PAGE_ACCESS_TOKEN || "";
 const graphApiVersion = process.env.GRAPH_API_VERSION || "v20.0";
+const metaAppSecret = String(process.env.META_APP_SECRET || "").trim();
 const businessName = process.env.BUSINESS_NAME || "Cosmetic House";
 const botName = process.env.BOT_NAME || "Sophia";
 
@@ -79,10 +81,17 @@ async function replyToInstagramComment(commentId, text) {
   return graphPost(`${commentId}/replies`, { message: text });
 }
 
-function readBody(request) {
+function readBody(request, maxBytes = 1024 * 1024) {
   return new Promise((resolve, reject) => {
     let body = "";
+    let size = 0;
     request.on("data", (chunk) => {
+      size += chunk.length;
+      if (size > maxBytes) {
+        reject(new Error("Request body is too large."));
+        request.resume();
+        return;
+      }
       body += chunk;
     });
     request.on("end", () => resolve(body));
@@ -90,8 +99,26 @@ function readBody(request) {
   });
 }
 
+function safeEqual(left, right) {
+  const a = Buffer.from(String(left || ""));
+  const b = Buffer.from(String(right || ""));
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+function verifyMetaSignature(rawBody, signature) {
+  if (!metaAppSecret || !/^sha256=[a-f0-9]{64}$/i.test(String(signature || ""))) return false;
+  const expected = `sha256=${crypto.createHmac("sha256", metaAppSecret).update(rawBody).digest("hex")}`;
+  return safeEqual(expected.toLowerCase(), String(signature).toLowerCase());
+}
+
 function send(response, status, body, contentType = "text/plain") {
-  response.writeHead(status, { "Content-Type": contentType });
+  response.writeHead(status, {
+    "Content-Type": `${contentType}; charset=utf-8`,
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Cache-Control": "no-store",
+  });
   response.end(body);
 }
 
@@ -114,7 +141,7 @@ http
         host: request.headers.host,
         userAgent: request.headers["user-agent"],
       });
-      if (mode === "subscribe" && token === verifyToken) {
+      if (verifyToken && mode === "subscribe" && token === verifyToken) {
         send(response, 200, challenge || "");
       } else {
         send(response, 403, "Verification failed");
@@ -123,7 +150,12 @@ http
     }
 
     if (request.method === "POST" && cleanPath(url.pathname) === "/meta-webhook") {
-      const payload = JSON.parse((await readBody(request)) || "{}");
+      const rawBody = await readBody(request);
+      if (!verifyMetaSignature(rawBody, request.headers["x-hub-signature-256"])) {
+        send(response, 401, "Invalid webhook signature");
+        return;
+      }
+      const payload = JSON.parse(rawBody || "{}");
       const entries = payload.entry || [];
 
       for (const entry of entries) {
