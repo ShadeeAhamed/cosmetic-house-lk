@@ -13,7 +13,8 @@ Add these to `.env.whatsapp` after you get them from Meta:
 
 ```env
 SOCIAL_BOT_PORT=8788
-META_VERIFY_TOKEN=cosmetic-house-sophia-2026
+META_VERIFY_TOKEN=choose_a_private_random_token
+META_APP_SECRET=your_meta_app_secret
 FACEBOOK_PAGE_ID=your_facebook_page_id
 INSTAGRAM_BUSINESS_ACCOUNT_ID=your_instagram_business_account_id
 META_PAGE_ACCESS_TOKEN=your_page_access_token
@@ -87,6 +88,8 @@ cosmetic-house-sophia-2026
 ```
 
 Subscribe to Page/Messenger and Instagram messaging events.
+
+Webhook POST requests are accepted only when the `X-Hub-Signature-256` signature matches the configured `META_APP_SECRET`. Add this secret to the hosting provider; do not place it in website JavaScript or commit it.
 
 ## Local testing
 
