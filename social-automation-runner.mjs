@@ -11,14 +11,14 @@ function readBody(request, maxBytes = 256 * 1024) {
     request.on("data", (chunk) => {
       size += chunk.length;
       if (size > maxBytes) {
-        reject(new Error("Request body is too large."));
-        request.resume();
+        request.destroy();
+        resolve("");
         return;
       }
       body += chunk;
     });
     request.on("end", () => resolve(body));
-    request.on("error", reject);
+    request.on("error", () => resolve(""));
   });
 }
 
@@ -56,8 +56,12 @@ http
         send(response, 401, JSON.stringify({ error: "Unauthorized" }));
         return;
       }
-      const payload = JSON.parse((await readBody(request)) || "{}");
-      send(response, 200, JSON.stringify(await addContentToQueue(payload), null, 2));
+      try {
+        const payload = JSON.parse((await readBody(request)) || "{}");
+        send(response, 200, JSON.stringify(await addContentToQueue(payload), null, 2));
+      } catch {
+        send(response, 400, JSON.stringify({ error: "Invalid request body" }));
+      }
       return;
     }
 
