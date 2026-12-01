@@ -104,7 +104,11 @@ provided by KOKO.
 ## 6. Security Notes
 
 - Frontend must never contain service role keys.
-- All admin APIs require `ADMIN_PIN` when it is configured.
+- Admin APIs fail closed unless `ADMIN_PIN` is configured; an empty or missing PIN never grants access.
+- Customer carts, wishlists, profiles, and order history require a short-lived server-issued bearer token bound to the signed-in contact.
+- Meta webhook POST requests require a valid `X-Hub-Signature-256` using `META_APP_SECRET`.
+- Checkout prices are derived from the server catalog; PayHere notifications must match merchant ID, signature, LKR currency, and the stored order amount.
+- Request bodies are limited and sensitive public endpoints have basic rate limits.
 - CORS is restricted to configured origins.
 - Passwords are salted and hashed on the backend.
 - OTP delivery uses Resend email or WhatsApp Cloud API if configured.
