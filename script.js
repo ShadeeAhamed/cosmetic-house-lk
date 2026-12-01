@@ -355,6 +355,16 @@ const state = {
   sessionToken: localStorage.getItem("cosmetic-house-session-token") || "",
 };
 
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  })[character]);
+}
+
 function customerAuthHeaders(extra = {}) {
   const headers = { ...extra };
   if (state.sessionToken) headers.Authorization = `Bearer ${state.sessionToken}`;
@@ -923,10 +933,10 @@ function renderReviews() {
     .map(
       (review) => `
         <article class="review-card">
-          <strong>${review.name}</strong>
-          <small>${review.sample ? "Verified customer" : review.email || "Email verified"}</small>
+          <strong>${escapeHtml(review.name)}</strong>
+          <small>${review.sample ? "Verified customer" : escapeHtml(review.email || "Email verified")}</small>
           <span class="review-stars-clean">${Array.from({ length: Number(review.rating) }, () => "&#9733;").join("")}</span>
-          <p>${review.text}</p>
+          <p>${escapeHtml(review.text)}</p>
         </article>
       `,
     )
@@ -1702,9 +1712,9 @@ async function loadCustomerOrders() {
         .map(
           (order) => `
             <article class="customer-order-card">
-              <div><strong>${order.id}</strong><span>${order.status || "New Order"}</span></div>
-              <p>${(order.items || []).map((item) => item.name).join(", ")}</p>
-              <small>${money(Number(order.total || 0))} - ${order.paymentMethod || order.payment || "Payment pending"}</small>
+              <div><strong>${escapeHtml(order.id)}</strong><span>${escapeHtml(order.status || "New Order")}</span></div>
+              <p>${(order.items || []).map((item) => escapeHtml(item.name)).join(", ")}</p>
+              <small>${money(Number(order.total || 0))} - ${escapeHtml(order.paymentMethod || order.payment || "Payment pending")}</small>
             </article>
           `,
         )
@@ -2591,8 +2601,8 @@ aiForm.addEventListener("submit", (event) => {
   event.preventDefault();
   const question = aiInput.value.trim();
   if (!question) return;
-  aiLog.insertAdjacentHTML("beforeend", `<p class="user">${question}</p>`);
-  aiLog.insertAdjacentHTML("beforeend", `<p>${cosmeticsReply(question)}</p>`);
+  aiLog.insertAdjacentHTML("beforeend", `<p class="user">${escapeHtml(question)}</p>`);
+  aiLog.insertAdjacentHTML("beforeend", `<p>${escapeHtml(cosmeticsReply(question))}</p>`);
   aiInput.value = "";
   aiLog.scrollTop = aiLog.scrollHeight;
 });
@@ -2604,7 +2614,7 @@ function handleUploadChange(input, source) {
   if (file) {
     aiLog.insertAdjacentHTML(
       "beforeend",
-      `<p>${source} image received: ${file.name}. Ask your skin concern and I will guide you with a suitable Cosmetic House routine.</p>`,
+      `<p>${escapeHtml(source)} image received: ${escapeHtml(file.name)}. Ask your skin concern and I will guide you with a suitable Cosmetic House routine.</p>`,
     );
   }
 }
