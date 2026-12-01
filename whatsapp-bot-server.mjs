@@ -264,7 +264,8 @@ function safeEqual(left, right) {
 }
 
 function allowRate(request, key, limit = 12, windowMs = 60_000) {
-  const ip = String(request.headers["x-forwarded-for"] || request.socket.remoteAddress || "unknown").split(",")[0].trim();
+  const forwarded = String(request.headers["x-forwarded-for"] || "").split(",").map((value) => value.trim()).filter(Boolean);
+  const ip = String(request.headers["x-real-ip"] || forwarded.at(-1) || request.socket.remoteAddress || "unknown").trim();
   const bucketKey = `${key}:${ip}`;
   const now = Date.now();
   const bucket = (requestBuckets.get(bucketKey) || []).filter((stamp) => now - stamp < windowMs);
