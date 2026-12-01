@@ -13,6 +13,8 @@ services:
         value: 10000
       - key: WHATSAPP_VERIFY_TOKEN
         sync: false
+      - key: META_APP_SECRET
+        sync: false
       - key: WHATSAPP_ACCESS_TOKEN
         sync: false
       - key: WHATSAPP_PHONE_NUMBER_ID
@@ -63,6 +65,8 @@ services:
       - key: SOCIAL_BOT_PORT
         value: 10000
       - key: META_VERIFY_TOKEN
+        sync: false
+      - key: META_APP_SECRET
         sync: false
       - key: META_PAGE_ACCESS_TOKEN
         sync: false
