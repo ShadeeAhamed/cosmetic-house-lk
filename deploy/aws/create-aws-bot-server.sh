@@ -60,6 +60,8 @@ done
 
 aws ec2 revoke-security-group-ingress \
   --region "$REGION" --group-id "$SG_ID" --protocol tcp --port 22 --cidr 0.0.0.0/0 >/dev/null 2>&1 || true
+aws ec2 revoke-security-group-ingress \
+  --region "$REGION" --group-id "$SG_ID" --protocol tcp --port 22 --cidr ::/0 >/dev/null 2>&1 || true
 aws ec2 authorize-security-group-ingress \
   --region "$REGION" --group-id "$SG_ID" --protocol tcp --port 22 --cidr "$SSH_CIDR" >/dev/null 2>&1 || true
 
