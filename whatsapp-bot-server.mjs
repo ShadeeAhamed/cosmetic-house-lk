@@ -30,7 +30,7 @@ loadEnvFile(".env.whatsapp");
 loadEnvFile(".env");
 
 const port = Number(process.env.PORT || 8787);
-const verifyToken = String(process.env.WHATSAPP_VERIFY_TOKEN || "cosmetic-house-verify-token").trim();
+const verifyToken = String(process.env.WHATSAPP_VERIFY_TOKEN || "").trim();
 const accessToken = process.env.WHATSAPP_ACCESS_TOKEN || "";
 const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID || "";
 const ownerNumber = process.env.OWNER_WHATSAPP_NUMBER || "94762245570";
@@ -42,7 +42,8 @@ const payhereMerchantSecret = process.env.PAYHERE_MERCHANT_SECRET || "";
 const payhereMode = normalize(process.env.PAYHERE_MODE || "sandbox") === "live" ? "live" : "sandbox";
 const siteOrigin = process.env.SITE_ORIGIN || "https://cosmetichouse.com.lk";
 const paymentPublicUrl = process.env.PAYMENT_PUBLIC_URL || "";
-const adminPin = process.env.ADMIN_PIN || "";
+const adminPin = String(process.env.ADMIN_PIN || "").trim();
+const metaAppSecret = String(process.env.META_APP_SECRET || "").trim();
 const ordersFile = process.env.ORDERS_FILE || "data/orders.json";
 const usersFile = process.env.USERS_FILE || "data/users.json";
 const visitsFile = process.env.VISITS_FILE || "data/visits.json";
@@ -73,6 +74,8 @@ let users = [];
 let visits = [];
 let carts = [];
 let wishlist = [];
+const authSessions = new Map();
+const requestBuckets = new Map();
 const otpSessions = new Map();
 
 function normalize(value) {
@@ -254,32 +257,82 @@ async function saveWishlist() {
   await writeFile(wishlistFile, JSON.stringify(wishlist.slice(0, 10000), null, 2));
 }
 
+function safeEqual(left, right) {
+  const a = Buffer.from(String(left || ""));
+  const b = Buffer.from(String(right || ""));
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+function allowRate(request, key, limit = 12, windowMs = 60_000) {
+  const ip = String(request.headers["x-forwarded-for"] || request.socket.remoteAddress || "unknown").split(",")[0].trim();
+  const bucketKey = `${key}:${ip}`;
+  const now = Date.now();
+  const bucket = (requestBuckets.get(bucketKey) || []).filter((stamp) => now - stamp < windowMs);
+  if (bucket.length >= limit) {
+    requestBuckets.set(bucketKey, bucket);
+    return false;
+  }
+  bucket.push(now);
+  requestBuckets.set(bucketKey, bucket);
+  return true;
+}
+
 function authorizeAdmin(request) {
-  if (!adminPin) return true;
-  return request.headers["x-admin-pin"] === adminPin;
+  if (!adminPin || !allowRate(request, "admin-auth", 120, 15 * 60_000)) return false;
+  return safeEqual(request.headers["x-admin-pin"], adminPin);
+}
+
+function issueCustomerSession(contact) {
+  const token = crypto.randomBytes(32).toString("hex");
+  authSessions.set(token, { contact: normalizeContact(contact), expiresAt: Date.now() + 12 * 60 * 60 * 1000 });
+  return token;
+}
+
+function authorizeCustomer(request, contact) {
+  const authorization = String(request.headers.authorization || "");
+  const token = authorization.startsWith("Bearer ") ? authorization.slice(7).trim() : "";
+  const session = authSessions.get(token);
+  if (!session || session.expiresAt < Date.now()) {
+    if (token) authSessions.delete(token);
+    return false;
+  }
+  return session.contact === normalizeContact(contact);
 }
 
 function cleanOrderItem(item) {
+  const quantity = Math.floor(Number(item?.quantity || 1));
   return {
     name: String(item?.name || "").slice(0, 180),
     slug: String(item?.slug || "").slice(0, 120),
-    price: Number(item?.price || 0),
-    quantity: Math.max(1, Number(item?.quantity || 1)),
+    price: Math.max(0, Number(item?.price || 0)),
+    quantity: Number.isFinite(quantity) ? Math.min(20, Math.max(1, quantity)) : 1,
   };
 }
 
 function normalizeOrder(payload, source = "website") {
   const now = new Date().toISOString();
-  const items = Array.isArray(payload.items) ? payload.items.map(cleanOrderItem).filter((item) => item.name) : [];
+  const incomingItems = Array.isArray(payload.items) ? payload.items.map(cleanOrderItem).filter((item) => item.name) : [];
+  const trustedPricing = source === "website" || source === "card-checkout";
+  const items = trustedPricing
+    ? incomingItems.map((item) => {
+        const product = catalog.find((entry) => entry.slug === item.slug);
+        if (!product) throw new Error("A cart item is no longer available. Refresh the store and try again.");
+        return { ...item, name: product.name, price: Number(product.price) };
+      })
+    : incomingItems;
+  if (!items.length) throw new Error("Cart is empty.");
   const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
-  const delivery = Number(payload.delivery || 450);
+  const delivery = trustedPricing ? 450 : Math.max(0, Number(payload.delivery || 450));
+  const discount = trustedPricing ? 0 : Math.max(0, Number(payload.discount || 0));
+  const requestedId = String(payload.id || payload.orderId || "").slice(0, 48);
+  const id = source === "manual" ? (requestedId || `CHLK-MANUAL-${Date.now()}`) : (requestedId && !orders.some((order) => order.id === requestedId) ? requestedId : `CHLK-${Date.now()}-${crypto.randomBytes(4).toString("hex")}`);
   return {
-    id: String(payload.id || payload.orderId || `CHLK-${Date.now()}`).slice(0, 48),
-    createdAt: payload.createdAt || now,
+    id,
+    createdAt: now,
     updatedAt: now,
     source,
-    status: String(payload.status || "New Order"),
-    paymentStatus: String(payload.paymentStatus || "Pending"),
+    status: trustedPricing ? "New Order" : String(payload.status || "New Order"),
+    paymentStatus: trustedPricing ? "Pending" : String(payload.paymentStatus || "Pending"),
     paymentMethod: String(payload.payment || payload.paymentMethod || "Cash on delivery"),
     customer: {
       name: String(payload.customer?.name || payload.customerName || "").slice(0, 120),
@@ -293,11 +346,11 @@ function normalizeOrder(payload, source = "website") {
     items,
     subtotal,
     delivery,
-    discount: Number(payload.discount || 0),
-    total: Number(payload.total || subtotal + delivery - Number(payload.discount || 0)),
-    tracking: String(payload.tracking || "").slice(0, 180),
+    discount,
+    total: Math.max(0, subtotal + delivery - discount),
+    tracking: trustedPricing ? "" : String(payload.tracking || "").slice(0, 180),
     notes: String(payload.notes || "").slice(0, 500),
-    activity: Array.isArray(payload.activity) ? payload.activity : [{ at: now, text: `${source} order created` }],
+    activity: [{ at: now, text: `${source} order created` }],
   };
 }
 
@@ -698,15 +751,28 @@ async function notifyOwner(customerNumber, incomingText, intent) {
   await sendWhatsAppMessage(ownerNumber, note);
 }
 
-function readBody(request) {
+function readBody(request, maxBytes = 1024 * 1024) {
   return new Promise((resolve, reject) => {
     let body = "";
+    let size = 0;
     request.on("data", (chunk) => {
+      size += chunk.length;
+      if (size > maxBytes) {
+        reject(new Error("Request body is too large."));
+        request.resume();
+        return;
+      }
       body += chunk;
     });
     request.on("end", () => resolve(body));
     request.on("error", reject);
   });
+}
+
+function verifyMetaSignature(rawBody, signature) {
+  if (!metaAppSecret || !/^sha256=[a-f0-9]{64}$/i.test(String(signature || ""))) return false;
+  const expected = `sha256=${crypto.createHmac("sha256", metaAppSecret).update(rawBody).digest("hex")}`;
+  return safeEqual(expected.toLowerCase(), String(signature).toLowerCase());
 }
 
 function normalizeContact(contact) {
@@ -819,21 +885,24 @@ function parseFormBody(body) {
 }
 
 function verifyPayhereNotification(fields) {
-  if (!payhereMerchantSecret) return false;
+  if (!payhereMerchantSecret || String(fields.merchant_id || "") !== String(payhereMerchantId || "")) return false;
   const expected = md5(
     `${fields.merchant_id}${fields.order_id}${fields.payhere_amount}${fields.payhere_currency}${fields.status_code}${md5(payhereMerchantSecret)}`,
   );
-  return expected === String(fields.md5sig || "").toUpperCase();
+  return safeEqual(expected, String(fields.md5sig || "").toUpperCase());
 }
 
 function sendJson(response, status, payload, origin = "") {
   response.writeHead(status, {
-    "Content-Type": "application/json",
+    "Content-Type": "application/json; charset=utf-8",
     "Access-Control-Allow-Origin": origin || siteOrigin,
     "Access-Control-Allow-Methods": "GET, POST, PUT, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type, X-Admin-Pin, Authorization",
     "Vary": "Origin",
     "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Cache-Control": "no-store",
   });
   response.end(JSON.stringify(payload));
 }
@@ -947,6 +1016,10 @@ http
     }
 
     if (request.method === "POST" && url.pathname === "/api/visits") {
+      if (!allowRate(request, "visit", 60, 60_000)) {
+        sendJson(response, 429, { ok: false, message: "Too many requests." }, origin);
+        return;
+      }
       try {
         const payload = JSON.parse((await readBody(request)) || "{}");
         const visit = {
@@ -985,6 +1058,10 @@ http
         sendJson(response, 400, { ok: false, message: "Customer contact is required." }, origin);
         return;
       }
+      if (!authorizeCustomer(request, contact)) {
+        sendJson(response, 401, { ok: false, message: "Please sign in to access your saved cart." }, origin);
+        return;
+      }
       const cart = carts.find((item) => normalizeContact(item.contact) === contact) || { contact, items: [] };
       sendJson(response, 200, { ok: true, cart }, origin);
       return;
@@ -995,6 +1072,10 @@ http
         const payload = JSON.parse((await readBody(request)) || "{}");
         const contact = normalizeContact(payload.contact);
         if (!contact) throw new Error("Customer contact is required.");
+        if (!authorizeCustomer(request, contact)) {
+          sendJson(response, 401, { ok: false, message: "Please sign in to update your cart." }, origin);
+          return;
+        }
         const cart = {
           id: payload.id || contact,
           userId: payload.userId || "",
@@ -1020,6 +1101,10 @@ http
         sendJson(response, 400, { ok: false, message: "Customer contact is required." }, origin);
         return;
       }
+      if (!authorizeCustomer(request, contact)) {
+        sendJson(response, 401, { ok: false, message: "Please sign in to access your wishlist." }, origin);
+        return;
+      }
       sendJson(response, 200, { ok: true, wishlist: wishlist.filter((item) => normalizeContact(item.contact) === contact) }, origin);
       return;
     }
@@ -1029,6 +1114,10 @@ http
         const payload = JSON.parse((await readBody(request)) || "{}");
         const contact = normalizeContact(payload.contact);
         if (!contact) throw new Error("Customer contact is required.");
+        if (!authorizeCustomer(request, contact)) {
+          sendJson(response, 401, { ok: false, message: "Please sign in to update your wishlist." }, origin);
+          return;
+        }
         const incoming = Array.isArray(payload.items) ? payload.items : [];
         wishlist = wishlist.filter((item) => normalizeContact(item.contact) !== contact);
         wishlist.unshift(
@@ -1062,6 +1151,10 @@ http
       try {
         const payload = JSON.parse((await readBody(request)) || "{}");
         const contact = normalizeContact(payload.contact);
+        if (!authorizeCustomer(request, contact)) {
+          sendJson(response, 401, { ok: false, message: "Please sign in to update your profile." }, origin);
+          return;
+        }
         const existingIndex = users.findIndex((user) => normalizeContact(user.contact) === contact);
         if (existingIndex < 0) throw new Error("Create an account first.");
         users[existingIndex] = {
@@ -1080,6 +1173,10 @@ http
     }
 
     if (request.method === "POST" && url.pathname === "/api/auth/request-otp") {
+      if (!allowRate(request, "otp-request", 3, 15 * 60_000)) {
+        sendJson(response, 429, { ok: false, message: "Too many verification requests. Please try again later." }, origin);
+        return;
+      }
       try {
         const payload = JSON.parse((await readBody(request)) || "{}");
         const contact = normalizeContact(payload.contact);
@@ -1127,7 +1224,8 @@ http
         });
         await saveUsers();
         otpSessions.delete(contact);
-        sendJson(response, 200, { ok: true, user: publicUser(user) }, origin);
+        const token = issueCustomerSession(contact);
+        sendJson(response, 200, { ok: true, user: publicUser(user), token }, origin);
       } catch (error) {
         sendJson(response, 400, { ok: false, message: error.message }, origin);
       }
@@ -1135,6 +1233,10 @@ http
     }
 
     if (request.method === "POST" && url.pathname === "/api/auth/login") {
+      if (!allowRate(request, "login", 8, 15 * 60_000)) {
+        sendJson(response, 429, { ok: false, message: "Too many login attempts. Please try again later." }, origin);
+        return;
+      }
       try {
         const payload = JSON.parse((await readBody(request)) || "{}");
         const contact = normalizeContact(payload.contact);
@@ -1146,7 +1248,8 @@ http
         user.lastLoginAt = new Date().toISOString();
         user.updatedAt = user.lastLoginAt;
         await saveUsers();
-        sendJson(response, 200, { ok: true, user: publicUser(user) }, origin);
+        const token = issueCustomerSession(contact);
+        sendJson(response, 200, { ok: true, user: publicUser(user), token }, origin);
       } catch (error) {
         sendJson(response, 401, { ok: false, message: error.message }, origin);
       }
@@ -1154,11 +1257,16 @@ http
     }
 
     if (request.method === "POST" && url.pathname === "/api/payhere/checkout") {
+      if (!allowRate(request, "payhere-checkout", 8, 10 * 60_000)) {
+        sendJson(response, 429, { ok: false, message: "Too many payment attempts. Please try again later." }, origin);
+        return;
+      }
       try {
         const payload = JSON.parse((await readBody(request)) || "{}");
-        upsertOrder(normalizeOrder(payload, "card-checkout"));
+        const order = normalizeOrder(payload, "card-checkout");
+        upsertOrder(order);
         await saveOrders();
-        sendJson(response, 200, buildPayhereFields(payload, request), origin);
+        sendJson(response, 200, buildPayhereFields({ ...payload, items: order.items, amount: order.total, orderId: order.id }, request), origin);
       } catch (error) {
         sendJson(response, 400, { ok: false, message: error.message }, origin);
       }
@@ -1190,9 +1298,18 @@ http
     }
 
     if (request.method === "POST" && url.pathname === "/api/orders") {
+      if (!allowRate(request, "new-order", 10, 10 * 60_000)) {
+        sendJson(response, 429, { ok: false, message: "Too many order submissions. Please try again later." }, origin);
+        return;
+      }
       try {
         const payload = JSON.parse((await readBody(request)) || "{}");
-        const order = normalizeOrder(payload, payload.source || "website");
+        const requestedSource = String(payload.source || "website");
+        if (requestedSource === "manual" && !authorizeAdmin(request)) {
+          sendJson(response, 401, { ok: false, message: "Admin PIN required for manual orders." }, origin);
+          return;
+        }
+        const order = normalizeOrder(payload, requestedSource === "manual" ? "manual" : "website");
         upsertOrder(order);
         await saveOrders();
         if (ownerNumber && order.source !== "website-shopify") {
@@ -1240,17 +1357,21 @@ http
       const paid = verified && String(fields.status_code) === "2";
       console.log("PayHere notification", { verified, paid, orderId: fields.order_id, amount: fields.payhere_amount });
       const orderIndex = orders.findIndex((order) => order.id === fields.order_id);
-      if (orderIndex >= 0) {
-        orders[orderIndex].paymentStatus = paid ? "Paid" : "Payment Failed";
-        orders[orderIndex].status = paid ? "Confirmed" : orders[orderIndex].status;
-        orders[orderIndex].updatedAt = new Date().toISOString();
-        orders[orderIndex].activity = [
-          ...(orders[orderIndex].activity || []),
-          { at: new Date().toISOString(), text: paid ? "PayHere payment confirmed" : "PayHere payment notification failed verification" },
+      const order = orderIndex >= 0 ? orders[orderIndex] : null;
+      const amountMatches = order && Number(fields.payhere_amount).toFixed(2) === Number(order.total).toFixed(2);
+      const currencyMatches = String(fields.payhere_currency || "") === "LKR";
+      const paymentConfirmed = Boolean(paid && amountMatches && currencyMatches);
+      if (verified && order) {
+        order.paymentStatus = paymentConfirmed ? "Paid" : "Payment Failed";
+        order.status = paymentConfirmed ? "Confirmed" : order.status;
+        order.updatedAt = new Date().toISOString();
+        order.activity = [
+          ...(order.activity || []),
+          { at: new Date().toISOString(), text: paymentConfirmed ? "PayHere payment confirmed" : "PayHere callback amount or currency mismatch" },
         ];
         await saveOrders();
       }
-      if (paid && ownerNumber) {
+      if (paymentConfirmed && ownerNumber) {
         await sendWhatsAppMessage(
           ownerNumber,
           [`Paid ${businessName} order`, `Order ID: ${fields.order_id}`, `Amount: ${fields.payhere_amount} ${fields.payhere_currency}`].join("\n"),
@@ -1271,7 +1392,7 @@ http
         host: request.headers.host,
         userAgent: request.headers["user-agent"],
       });
-      if (mode === "subscribe" && token === verifyToken) {
+      if (verifyToken && mode === "subscribe" && token === verifyToken) {
         send(response, 200, challenge || "");
       } else {
         send(response, 403, "Verification failed");
@@ -1280,7 +1401,12 @@ http
     }
 
     if (request.method === "POST" && cleanPath(url.pathname) === "/webhook") {
-      const payload = JSON.parse((await readBody(request)) || "{}");
+      const rawBody = await readBody(request);
+      if (!verifyMetaSignature(rawBody, request.headers["x-hub-signature-256"])) {
+        send(response, 401, "Invalid webhook signature");
+        return;
+      }
+      const payload = JSON.parse(rawBody || "{}");
       const messages = payload.entry?.flatMap((entry) => entry.changes || [])?.flatMap((change) => change.value?.messages || []) || [];
 
       for (const message of messages) {
