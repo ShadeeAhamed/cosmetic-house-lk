@@ -352,7 +352,14 @@ const state = {
   currentProductIndex: null,
   currentOrderId: null,
   account: null,
+  sessionToken: localStorage.getItem("cosmetic-house-session-token") || "",
 };
+
+function customerAuthHeaders(extra = {}) {
+  const headers = { ...extra };
+  if (state.sessionToken) headers.Authorization = `Bearer ${state.sessionToken}`;
+  return headers;
+}
 
 let catalogLoaded = false;
 let isLoggedIn = false;
@@ -1516,7 +1523,7 @@ async function syncCartToCloud() {
   try {
     await fetch(`${orderApiBase}/api/cart`, {
       method: "PUT",
-      headers: { "Content-Type": "application/json" },
+      headers: customerAuthHeaders({ "Content-Type": "application/json" }),
       body: JSON.stringify({
         contact,
         userId: state.account?.id || "",
@@ -1533,7 +1540,7 @@ async function loadCloudCart() {
   const contact = currentAccountContact();
   if (!orderApiBase || !contact) return;
   try {
-    const response = await fetch(`${orderApiBase}/api/cart?contact=${encodeURIComponent(contact)}`, { cache: "no-store" });
+    const response = await fetch(`${orderApiBase}/api/cart?contact=${encodeURIComponent(contact)}`, { headers: customerAuthHeaders(), cache: "no-store" });
     const payload = await readApiJson(response);
     if (!response.ok || !payload.ok) return;
     const items = Array.isArray(payload.cart?.items) ? payload.cart.items : [];
@@ -1575,7 +1582,7 @@ async function loadCloudWishlist() {
   const contact = currentAccountContact();
   if (!orderApiBase || !contact) return;
   try {
-    const response = await fetch(`${orderApiBase}/api/wishlist?contact=${encodeURIComponent(contact)}`, { cache: "no-store" });
+    const response = await fetch(`${orderApiBase}/api/wishlist?contact=${encodeURIComponent(contact)}`, { headers: customerAuthHeaders(), cache: "no-store" });
     const payload = await readApiJson(response);
     if (!response.ok || !payload.ok || !Array.isArray(payload.wishlist)) return;
     const cloudSlugs = payload.wishlist.map((item) => item.productId || item.slug || item.product?.slug).filter(Boolean);
@@ -1682,7 +1689,7 @@ async function loadCustomerOrders() {
   const contact = state.account?.contact;
   if (orderApiBase && contact) {
     try {
-      const response = await fetch(`${orderApiBase}/api/customer/orders?contact=${encodeURIComponent(contact)}`, { cache: "no-store" });
+      const response = await fetch(`${orderApiBase}/api/customer/orders?contact=${encodeURIComponent(contact)}`, { headers: customerAuthHeaders(), cache: "no-store" });
       const payload = await response.json();
       if (response.ok && payload.ok) customerOrders = payload.orders || customerOrders;
     } catch {
@@ -2206,8 +2213,10 @@ ordersButton?.addEventListener("click", async () => {
 });
 document.querySelector("[data-logout]")?.addEventListener("click", () => {
   state.account = null;
+  state.sessionToken = "";
   isLoggedIn = false;
   localStorage.removeItem("cosmetic-house-account");
+  localStorage.removeItem("cosmetic-house-session-token");
   updateAccountButton();
   profileDialog?.close();
   showToast("Logged out");
@@ -2523,6 +2532,7 @@ async function verifyCodeAndSaveAccount(formData) {
   });
   const payload = await readApiJson(response);
   if (!response.ok || !payload.ok) throw new Error(payload.message || "Verification failed.");
+  state.sessionToken = payload.token || "";
   return payload.user;
 }
 
@@ -2543,6 +2553,7 @@ async function loginWithAccount(formData) {
       });
       const payload = await readApiJson(response);
       if (!response.ok || !payload.ok) throw new Error(payload.message || "Login failed.");
+      state.sessionToken = payload.token || "";
       return payload.user;
     } catch (error) {
       const localAccount = await loginWithLocalAccount(contact, password);
@@ -2697,6 +2708,7 @@ async function handleAuthSubmit() {
     }
   }
   localStorage.setItem("cosmetic-house-account", JSON.stringify(state.account));
+  if (state.sessionToken) localStorage.setItem("cosmetic-house-session-token", state.sessionToken);
   sessionStorage.setItem("cosmetic-house-login-dismissed", "true");
   isLoggedIn = true;
   updateAccountButton();
@@ -2741,7 +2753,7 @@ profileForm?.addEventListener("submit", async (event) => {
     if (authApiBase) {
       const response = await fetch(`${authApiBase}/api/users/profile`, {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
+        headers: customerAuthHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify(updated),
       });
       const payload = await readApiJson(response);
