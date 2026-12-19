@@ -96,9 +96,12 @@ export async function createKokoCheckoutSession(order) {
   return response.json();
 }
 
-export function verifyKokoWebhook(payload, signature) {
+export function verifyKokoWebhook(_payload, _signature) {
+  // Fail closed: presence of a payload and signature is not cryptographic
+  // verification. Implement this only after KOKO supplies its official
+  // signature algorithm, canonicalization rules, and key requirements.
   return {
-    verified: Boolean(payload && signature && KOKO_CONFIG.secret),
-    status: "placeholder_until_official_koko_signature_docs_are_received",
+    verified: false,
+    status: "disabled_until_official_koko_signature_verification_is_implemented",
   };
 }
