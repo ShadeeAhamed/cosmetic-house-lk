@@ -972,8 +972,8 @@ function buildPayhereFields(payload, request) {
     action: payhereCheckoutUrl(),
     fields: {
       merchant_id: payhereMerchantId,
-      return_url: `${siteOrigin}/#payment-success`,
-      cancel_url: `${siteOrigin}/#payment-cancelled`,
+      return_url: `${siteOrigin}/payment-return.html?order_id=${encodeURIComponent(orderId)}`,
+      cancel_url: `${siteOrigin}/payment-return.html?order_id=${encodeURIComponent(orderId)}&cancelled=1`,
       notify_url: `${baseUrl}/payhere/notify`,
       order_id: orderId,
       items: items.map((item) => item.name).join(", ").slice(0, 255),
