@@ -21,6 +21,9 @@ jobs:
         with:
           node-version: "20"
 
+      - name: Run source-monitor behavioural tests
+        run: npm test
+
       - name: Check JavaScript and Node.js syntax
         shell: bash
         run: |
