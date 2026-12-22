@@ -23,8 +23,9 @@ test("matches exact SKU first and does not guess from fuzzy names", () => {
     variants: [{ id: 2, sku: "SKU-1", price: "100" }],
   });
   assert.equal(conservativeMatch(source, [{ id: "p1", sku: "SKU-1" }]).method, "exact_sku");
-  assert.equal(conservativeMatch(source, [{ name: "Serum", brand: "Anua" }]).status, "matched");
-  assert.equal(conservativeMatch(source, [{ name: "Serum Plus", brand: "Anua" }]).status, "unmatched");
+  assert.equal(conservativeMatch(source, [{ name: "Serum", brand: "Anua", size: "Default Title" }]).status, "unmatched");
+  assert.equal(conservativeMatch(source, [{ name: "Serum", brand: "Anua", size: "30ml" }]).status, "unmatched");
+  assert.equal(conservativeMatch(source, [{ name: "Serum Plus", brand: "Anua", size: "Default Title" }]).status, "unmatched");
 });
 
 test("reports source price, compare-at and stock transitions", () => {
