@@ -10,7 +10,9 @@
     "schedule:social": "node social-automation-runner.mjs",
     "publish:due-social": "node publish-due-social.mjs",
     "check:whatsapp": "node check-whatsapp-status.mjs",
-    "check:social": "node check-social-status.mjs"
+    "check:social": "node check-social-status.mjs",
+    "test": "node --test scripts/*.test.mjs",
+    "monitor:cosmo": "node scripts/sync-cosmo-source.mjs"
   },
   "engines": {
     "node": ">=20"
