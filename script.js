@@ -1865,7 +1865,7 @@ function submitPayherePayment(payment) {
   }
   window.payhere.onCompleted = (orderId) => {
     showToast(`Payment submitted for order ${orderId}. We are verifying the payment securely; please do not pay again.`, "info");
-    const checkoutButton = document.querySelector("#checkout-submit, [data-checkout-submit]");
+    const checkoutButton = document.querySelector("[data-checkout]");
     if (checkoutButton) {
       checkoutButton.disabled = false;
       checkoutButton.textContent = "Place order";
@@ -1873,7 +1873,7 @@ function submitPayherePayment(payment) {
   };
   window.payhere.onDismissed = () => {
     showToast("Payment window closed. Your order is not confirmed as paid.", "info");
-    const checkoutButton = document.querySelector("#checkout-submit, [data-checkout-submit]");
+    const checkoutButton = document.querySelector("[data-checkout]");
     if (checkoutButton) {
       checkoutButton.disabled = false;
       checkoutButton.textContent = "Place order";
@@ -1882,7 +1882,7 @@ function submitPayherePayment(payment) {
   window.payhere.onError = (error) => {
     console.error("PayHere checkout error:", error);
     showToast("We couldn't start the card payment. Please try again or choose another payment method.", "error");
-    const checkoutButton = document.querySelector("#checkout-submit, [data-checkout-submit]");
+    const checkoutButton = document.querySelector("[data-checkout]");
     if (checkoutButton) {
       checkoutButton.disabled = false;
       checkoutButton.textContent = "Place order";
