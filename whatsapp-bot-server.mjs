@@ -1324,6 +1324,10 @@ http
         sendJson(response, 400, { ok: false, message: "Customer contact is required." }, origin);
         return;
       }
+      if (!authorizeCustomer(request, contact)) {
+        sendJson(response, 401, { ok: false, message: "Sign in to view your order history." }, origin);
+        return;
+      }
       const customerOrders = orders.filter((order) => {
         const email = normalizeContact(order.customer?.email);
         const phone = normalizeContact(order.customer?.phone);
