@@ -970,12 +970,9 @@ function buildPayhereFields(payload, request) {
   const baseUrl = publicPaymentBase(request);
 
   return {
-    sandbox: payhereMode !== "live",
-    action: payhereCheckoutUrl(),
-    fields: {
+    payment: {
+      sandbox: payhereMode !== "live",
       merchant_id: payhereMerchantId,
-      return_url: `${siteOrigin}/payment-return.html?order_id=${encodeURIComponent(orderId)}`,
-      cancel_url: `${siteOrigin}/payment-return.html?order_id=${encodeURIComponent(orderId)}&cancelled=1`,
       notify_url: `${baseUrl}/payhere/notify`,
       order_id: orderId,
       items: items.map((item) => item.name).join(", ").slice(0, 255),
@@ -988,6 +985,9 @@ function buildPayhereFields(payload, request) {
       address: String(customer.address || "").trim(),
       city: String(customer.city || "").trim(),
       country: "Sri Lanka",
+      delivery_address: String(customer.address || "").trim(),
+      delivery_city: String(customer.city || "").trim(),
+      delivery_country: "Sri Lanka",
       custom_1: JSON.stringify(items).slice(0, 255),
       custom_2: businessName,
       hash: payhereHash({ merchantId: payhereMerchantId, orderId, amount, currency }),
