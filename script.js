@@ -1777,7 +1777,7 @@ function shopifyFallbackUrl() {
   return "";
 }
 
-async function startShopifyCheckout() {
+async function startShopifyCheckout(orderId) {
   if (!shopifyEnabled()) {
     const fallback = shopifyFallbackUrl();
     if (fallback) {
@@ -1803,14 +1803,17 @@ async function startShopifyCheckout() {
     },
     body: JSON.stringify({
       query: `
-        mutation CreateCart($lines: [CartLineInput!]!) {
-          cartCreate(input: { lines: $lines }) {
+        mutation CreateCart($lines: [CartLineInput!]!, $attributes: [AttributeInput!]) {
+          cartCreate(input: { lines: $lines, attributes: $attributes }) {
             cart { id checkoutUrl }
             userErrors { field message }
           }
         }
       `,
-      variables: { lines },
+      variables: {
+        lines,
+        attributes: orderId ? [{ key: "cosmetic_house_order_id", value: String(orderId) }] : [],
+      },
     }),
   });
 
@@ -2096,7 +2099,7 @@ orderForm?.addEventListener("submit", async (event) => {
     checkoutButton.disabled = true;
     checkoutButton.textContent = "Opening Shopify...";
     try {
-      const checkoutUrl = await startShopifyCheckout();
+      const checkoutUrl = await startShopifyCheckout(payload.id);
       const leadSaved = await recordOrder({ ...payload, source: "website-shopify", status: "Checkout Started", payment: "Shopify checkout" });
       if (!leadSaved) {
         showToast("Shopify checkout will continue. Completed orders are recorded in Shopify.", "info");
