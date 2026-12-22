@@ -1820,7 +1820,7 @@ async function startShopifyCheckout() {
   if (!response.ok || errors.length || !checkoutUrl) {
     throw new Error(errors[0]?.message || "Shopify checkout could not start.");
   }
-  window.location.href = checkoutUrl;
+  return checkoutUrl;
 }
 
 async function cancelCurrentOrder() {
@@ -2096,11 +2096,12 @@ orderForm?.addEventListener("submit", async (event) => {
     checkoutButton.disabled = true;
     checkoutButton.textContent = "Opening Shopify...";
     try {
+      const checkoutUrl = await startShopifyCheckout();
       const leadSaved = await recordOrder({ ...payload, source: "website-shopify", status: "Checkout Started", payment: "Shopify checkout" });
       if (!leadSaved) {
         showToast("Shopify checkout will continue. Completed orders are recorded in Shopify.", "info");
       }
-      await startShopifyCheckout();
+      window.location.href = checkoutUrl;
     } catch (error) {
       alert(error.message);
       checkoutButton.disabled = false;
