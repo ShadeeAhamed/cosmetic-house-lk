@@ -19,12 +19,12 @@ export function splitKokoInstallments(amount, installments = KOKO_CONFIG.install
 }
 
 export function formatLkr(amount) {
-  return \`LKR \${Number(amount || 0).toLocaleString("en-LK")}\`;
+  return `LKR ${Number(amount || 0).toLocaleString("en-LK")}`;
 }
 
 export function buildKokoInstallmentMessage(amount) {
   const parts = splitKokoInstallments(Number(amount), KOKO_CONFIG.installments);
-  return \`Pay in \${parts.length} interest-free installments with KOKO: \${parts.map(formatLkr).join(" + ")}\`;
+  return `Pay in ${parts.length} interest-free installments with KOKO: ${parts.map(formatLkr).join(" + ")}`;
 }
 
 function knownAvailability(product) {
@@ -94,8 +94,8 @@ export function buildKokoCheckoutPayload({ orderId, total, items = [], customer 
     amount,
     currency: KOKO_CONFIG.currency,
     installments: KOKO_CONFIG.installments,
-    success_url: \`https://cosmetichouse.com.lk/payment-success.html?order=\${encodeURIComponent(orderId)}\`,
-    cancel_url: \`https://cosmetichouse.com.lk/payment-failed.html?order=\${encodeURIComponent(orderId)}\`,
+    success_url: `https://cosmetichouse.com.lk/payment-success.html?order=${encodeURIComponent(orderId)}`,
+    cancel_url: `https://cosmetichouse.com.lk/payment-failed.html?order=${encodeURIComponent(orderId)}`,
     webhook_url: KOKO_CONFIG.webhook,
     customer,
     items: items.map(buildProductFeedItem),
@@ -108,7 +108,7 @@ export async function createKokoCheckoutSession(order) {
   }
   const response = await fetch(KOKO_CONFIG.endpoints.createSession, {
     method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: \`Bearer \${KOKO_CONFIG.apiKey}\` },
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${KOKO_CONFIG.apiKey}` },
     body: JSON.stringify(buildKokoCheckoutPayload(order)),
   });
   if (!response.ok) throw new Error("Could not create KOKO checkout session.");
