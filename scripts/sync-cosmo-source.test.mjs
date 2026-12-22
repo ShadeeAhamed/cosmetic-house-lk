@@ -23,6 +23,8 @@ test("matches exact SKU first and does not guess from fuzzy names", () => {
     variants: [{ id: 2, sku: "SKU-1", price: "100" }],
   });
   assert.equal(conservativeMatch(source, [{ id: "p1", sku: "SKU-1" }]).method, "exact_sku");
+  assert.equal(conservativeMatch(source, [{ id: "p2", sourceProductId: "1" }]).method, "exact_source_product_id");
+  assert.equal(conservativeMatch(source, [{ id: "p3", sourceVariantId: "2" }]).method, "exact_source_variant_id");
   assert.equal(conservativeMatch(source, [{ name: "Serum", brand: "Anua", size: "Default Title" }]).status, "unmatched");
   assert.equal(conservativeMatch(source, [{ name: "Serum", brand: "Anua", size: "30ml" }]).status, "unmatched");
   assert.equal(conservativeMatch(source, [{ name: "Serum Plus", brand: "Anua", size: "Default Title" }]).status, "unmatched");
