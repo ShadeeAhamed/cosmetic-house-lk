@@ -17,3 +17,10 @@ export function shopifyOrderReference(noteAttributes) {
   const match = noteAttributes.find((item) => item?.name === "cosmetic_house_order_id");
   return String(match?.value || "").trim().slice(0, 48);
 }
+
+export function isDuplicateShopifyEvent(existingOrder, eventId) {
+  const id = String(eventId || "").trim();
+  if (!id) return false;
+  return Array.isArray(existingOrder?.shopifyWebhookEventIds) &&
+    existingOrder.shopifyWebhookEventIds.includes(id);
+}
