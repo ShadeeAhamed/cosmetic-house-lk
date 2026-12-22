@@ -1,5 +1,6 @@
 import http from "node:http";
 import crypto from "node:crypto";
+import { evaluatePayhereNotification } from "./scripts/payment-safety.mjs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 
@@ -1391,16 +1392,22 @@ http
       console.log("PayHere notification", { verified, paid, orderId: fields.order_id, amount: fields.payhere_amount });
       const orderIndex = orders.findIndex((order) => order.id === fields.order_id);
       const order = orderIndex >= 0 ? orders[orderIndex] : null;
-      const amountMatches = order && Number(fields.payhere_amount).toFixed(2) === Number(order.total).toFixed(2);
-      const currencyMatches = String(fields.payhere_currency || "") === "LKR";
-      const paymentConfirmed = Boolean(paid && amountMatches && currencyMatches);
-      if (verified && order) {
+      const decision = evaluatePayhereNotification({
+        verified,
+        statusCode: fields.status_code,
+        amount: fields.payhere_amount,
+        currency: fields.payhere_currency,
+        order,
+        existingPaymentStatus: order?.paymentStatus,
+      });
+      const paymentConfirmed = decision.paid;
+      if (decision.shouldUpdate && order) {
         order.paymentStatus = paymentConfirmed ? "Paid" : "Payment Failed";
-        order.status = paymentConfirmed ? "Confirmed" : order.status;
+        if (paymentConfirmed) order.status = "Confirmed";
         order.updatedAt = new Date().toISOString();
         order.activity = [
           ...(order.activity || []),
-          { at: new Date().toISOString(), text: paymentConfirmed ? "PayHere payment confirmed" : "PayHere callback amount or currency mismatch" },
+          { at: new Date().toISOString(), text: paymentConfirmed ? "PayHere payment confirmed" : `PayHere callback rejected: ${decision.reason}` },
         ];
         await saveOrders();
       }
