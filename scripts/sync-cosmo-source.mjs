@@ -129,6 +129,21 @@ export function conservativeMatch(sourceProduct, cosmeticHouseProducts = []) {
     }
   }
   for (const local of cosmeticHouseProducts) {
+    const localProductId = normalizeText(local.sourceProductId || local.source_product_id);
+    const localVariantIds = Array.isArray(local.sourceVariantIds || local.source_variant_ids)
+      ? (local.sourceVariantIds || local.source_variant_ids).map((id) => normalizeText(id))
+      : [normalizeText(local.sourceVariantId || local.source_variant_id)].filter(Boolean);
+    const matchedVariant = sourceVariants.find((variant) =>
+      variant.sourceVariantId && localVariantIds.includes(variant.sourceVariantId)
+    );
+    if (localProductId && localProductId === sourceProduct.sourceProductId) {
+      return { status: "matched", method: "exact_source_product_id", localId: local.id || local.slug || local.handle };
+    }
+    if (matchedVariant) {
+      return { status: "matched", method: "exact_source_variant_id", localId: local.id || local.slug || local.handle };
+    }
+  }
+  for (const local of cosmeticHouseProducts) {
     const localHandle = normalizeText(local.sourceHandle || local.source_handle || local.handle).toLowerCase();
     if (localHandle && localHandle === sourceProduct.handle.toLowerCase()) {
       return { status: "matched", method: "exact_handle", localId: local.id || local.slug || local.handle };
