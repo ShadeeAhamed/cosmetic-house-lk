@@ -45,6 +45,7 @@ const siteOrigin = process.env.SITE_ORIGIN || "https://cosmetichouse.com.lk";
 const paymentPublicUrl = process.env.PAYMENT_PUBLIC_URL || "";
 const adminPin = String(process.env.ADMIN_PIN || "").trim();
 const metaAppSecret = String(process.env.META_APP_SECRET || "").trim();
+const shopifyWebhookSecret = String(process.env.SHOPIFY_WEBHOOK_SECRET || "").trim();
 const ordersFile = process.env.ORDERS_FILE || "data/orders.json";
 const usersFile = process.env.USERS_FILE || "data/users.json";
 const visitsFile = process.env.VISITS_FILE || "data/visits.json";
@@ -1382,6 +1383,88 @@ http
         sendJson(response, 200, { ok: true, order: orders[index] }, origin);
       } catch (error) {
         sendJson(response, 400, { ok: false, message: error.message }, origin);
+      }
+      return;
+    }
+
+    if (request.method === "POST" && url.pathname === "/webhooks/shopify/orders") {
+      const rawBody = await readBody(request);
+      const signature = String(request.headers["x-shopify-hmac-sha256"] || "");
+      const topic = String(request.headers["x-shopify-topic"] || "").toLowerCase();
+      const expected = shopifyWebhookSecret
+        ? crypto.createHmac("sha256", shopifyWebhookSecret).update(rawBody, "utf8").digest("base64")
+        : "";
+      const signatureBuffer = Buffer.from(signature);
+      const expectedBuffer = Buffer.from(expected);
+      const verified = Boolean(shopifyWebhookSecret && signature && signatureBuffer.length === expectedBuffer.length && crypto.timingSafeEqual(signatureBuffer, expectedBuffer));
+      if (!verified) {
+        send(response, 401, "Invalid Shopify webhook signature");
+        return;
+      }
+      if (!["orders/create", "orders/paid", "orders/updated"].includes(topic)) {
+        send(response, 200, "Ignored");
+        return;
+      }
+      try {
+        const shopifyOrder = JSON.parse(rawBody || "{}");
+        const attributes = Array.isArray(shopifyOrder.note_attributes) ? shopifyOrder.note_attributes : [];
+        const reference = String(attributes.find((item) => item?.name === "cosmetic_house_order_id")?.value || "").slice(0, 48);
+        const shopifyId = String(shopifyOrder.id || "").trim();
+        if (!shopifyId) throw new Error("Shopify order ID is missing.");
+        const existing = reference
+          ? orders.find((order) => order.id === reference)
+          : orders.find((order) => order.shopifyOrderId === shopifyId);
+        const orderId = existing?.id || reference || `SHOPIFY-${shopifyId}`;
+        const financialStatus = String(shopifyOrder.financial_status || "").toLowerCase();
+        const paymentStatus = financialStatus === "paid" ? "Paid"
+          : financialStatus === "refunded" || financialStatus === "partially_refunded" ? "Refunded"
+          : financialStatus === "voided" ? "Voided" : "Pending";
+        const lineItems = (Array.isArray(shopifyOrder.line_items) ? shopifyOrder.line_items : []).map((item) => ({
+          name: String(item?.title || item?.name || "Shopify item").slice(0, 160),
+          slug: "",
+          price: Math.max(0, Number(item?.price || 0)),
+          quantity: Math.min(20, Math.max(1, Number(item?.quantity || 1))),
+        }));
+        const total = Math.max(0, Number(shopifyOrder.total_price || 0));
+        const now = new Date().toISOString();
+        const nextOrder = {
+          ...(existing || {}),
+          id: orderId,
+          source: "website-shopify",
+          shopifyOrderId: shopifyId,
+          shopifyOrderNumber: String(shopifyOrder.name || shopifyOrder.order_number || shopifyId).slice(0, 80),
+          status: financialStatus === "paid" ? "Confirmed" : financialStatus === "refunded" || financialStatus === "voided" ? "Cancelled" : "New Order",
+          paymentMethod: "Shopify",
+          paymentStatus,
+          customer: {
+            name: [shopifyOrder.customer?.first_name, shopifyOrder.customer?.last_name].filter(Boolean).join(" ") || existing?.customer?.name || "Shopify customer",
+            email: String(shopifyOrder.email || shopifyOrder.customer?.email || existing?.customer?.email || "").slice(0, 160),
+            phone: String(shopifyOrder.phone || shopifyOrder.customer?.phone || existing?.customer?.phone || "").slice(0, 80),
+            city: String(shopifyOrder.shipping_address?.city || existing?.customer?.city || "").slice(0, 120),
+            district: String(shopifyOrder.shipping_address?.province || existing?.customer?.district || "").slice(0, 120),
+            address: [shopifyOrder.shipping_address?.address1, shopifyOrder.shipping_address?.address2].filter(Boolean).join(", ").slice(0, 300) || existing?.customer?.address || "",
+            locationLink: existing?.customer?.locationLink || "",
+          },
+          items: lineItems.length ? lineItems : existing?.items || [],
+          subtotal: Math.max(0, Number(shopifyOrder.subtotal_price || total)),
+          delivery: Math.max(0, Number(shopifyOrder.total_shipping_price_set?.shop_money?.amount || 0)),
+          discount: Math.max(0, Number(shopifyOrder.total_discounts || 0)),
+          total,
+          tracking: existing?.tracking || "",
+          notes: [existing?.notes, `Shopify order ${shopifyOrder.name || shopifyId}`].filter(Boolean).join(" | ").slice(0, 500),
+          createdAt: existing?.createdAt || shopifyOrder.created_at || now,
+          updatedAt: now,
+          activity: [
+            ...(existing?.activity || []),
+            { at: now, text: `Verified Shopify webhook: ${topic} (${paymentStatus})` },
+          ].slice(-30),
+        };
+        upsertOrder(nextOrder);
+        await saveOrders();
+        send(response, 200, "OK");
+      } catch (error) {
+        console.error("Shopify order webhook processing failed:", error.message);
+        send(response, 400, "Invalid Shopify order payload");
       }
       return;
     }
