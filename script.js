@@ -1859,20 +1859,36 @@ async function cancelCurrentOrder() {
   syncCartToCloud();
 }
 
-function submitPayherePayment(fields, action) {
-  const form = document.createElement("form");
-  form.method = "POST";
-  form.action = action;
-  form.hidden = true;
-  Object.entries(fields).forEach(([name, value]) => {
-    const input = document.createElement("input");
-    input.type = "hidden";
-    input.name = name;
-    input.value = value;
-    form.appendChild(input);
-  });
-  document.body.appendChild(form);
-  form.submit();
+function submitPayherePayment(payment) {
+  if (!window.payhere || typeof window.payhere.startPayment !== "function") {
+    throw new Error("Secure card checkout could not load. Please choose cash on delivery or bank transfer.");
+  }
+  window.payhere.onCompleted = (orderId) => {
+    showToast(`Payment submitted for order ${orderId}. We are verifying the payment securely; please do not pay again.`, "info");
+    const checkoutButton = document.querySelector("#checkout-submit, [data-checkout-submit]");
+    if (checkoutButton) {
+      checkoutButton.disabled = false;
+      checkoutButton.textContent = "Place order";
+    }
+  };
+  window.payhere.onDismissed = () => {
+    showToast("Payment window closed. Your order is not confirmed as paid.", "info");
+    const checkoutButton = document.querySelector("#checkout-submit, [data-checkout-submit]");
+    if (checkoutButton) {
+      checkoutButton.disabled = false;
+      checkoutButton.textContent = "Place order";
+    }
+  };
+  window.payhere.onError = (error) => {
+    console.error("PayHere checkout error:", error);
+    showToast("We couldn't start the card payment. Please try again or choose another payment method.", "error");
+    const checkoutButton = document.querySelector("#checkout-submit, [data-checkout-submit]");
+    if (checkoutButton) {
+      checkoutButton.disabled = false;
+      checkoutButton.textContent = "Place order";
+    }
+  };
+  window.payhere.startPayment(payment);
 }
 
 async function startPayhereCheckout(form) {
@@ -1904,10 +1920,10 @@ async function startPayhereCheckout(form) {
     }),
   });
   const payload = await response.json();
-  if (!response.ok || !payload.fields || !payload.action) {
+  if (!response.ok || !payload.payment) {
     throw new Error(payload.message || "Payment gateway could not start.");
   }
-  submitPayherePayment(payload.fields, payload.action);
+  submitPayherePayment(payload.payment);
 }
 
 async function checkPaymentGateway() {
