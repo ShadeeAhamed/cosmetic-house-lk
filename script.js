@@ -2112,7 +2112,10 @@ orderForm?.addEventListener("submit", async (event) => {
     checkoutButton.disabled = true;
     checkoutButton.textContent = "Opening secure payment...";
     try {
-      await recordOrder(payload);
+      // The PayHere backend creates the authoritative order using server-side
+      // catalogue prices. Do not pre-create a website order here: doing so
+      // reserves the client order ID and causes the payment endpoint to create
+      // a second order with a different ID.
       await startPayhereCheckout(orderForm);
     } catch (error) {
       alert(error.message);
