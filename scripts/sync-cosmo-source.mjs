@@ -139,10 +139,16 @@ export function conservativeMatch(sourceProduct, cosmeticHouseProducts = []) {
     const localBrand = normalizeText(local.brand || local.vendor).toLowerCase();
     const localName = normalizeText(local.name || local.title).toLowerCase();
     const localSize = normalizeText(local.size || local.variant || "").toLowerCase();
-    const sourceSize = normalizeText(sourceVariants[0]?.title).toLowerCase();
-    return localBrand === normalizeText(sourceProduct.vendor).toLowerCase()
+    const sourceVariant = normalizeText(sourceVariants[0]?.title).toLowerCase();
+    const sourceSize = sourceVariant && sourceVariant !== "default title"
+      ? sourceVariant
+      : "";
+    // Brand + exact name alone is not enough: require an explicitly verified
+    // size/variant on both sides before accepting this lower-priority match.
+    return Boolean(localSize && sourceSize)
+      && localBrand === normalizeText(sourceProduct.vendor).toLowerCase()
       && localName === normalizeText(sourceProduct.title).toLowerCase()
-      && (!localSize || !sourceSize || localSize === sourceSize);
+      && localSize === sourceSize;
   });
   if (exact.length === 1) {
     return { status: "matched", method: "exact_brand_name_variant", localId: exact[0].id || exact[0].slug || exact[0].handle };
