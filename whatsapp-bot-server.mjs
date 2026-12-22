@@ -1,6 +1,7 @@
 import http from "node:http";
 import crypto from "node:crypto";
 import { evaluatePayhereNotification } from "./scripts/payment-safety.mjs";
+import { isSupportedShopifyOrderTopic, shopifyOrderReference, verifyShopifyWebhook } from "./scripts/shopify-webhook-safety.mjs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 
@@ -1391,24 +1392,18 @@ http
       const rawBody = await readBody(request);
       const signature = String(request.headers["x-shopify-hmac-sha256"] || "");
       const topic = String(request.headers["x-shopify-topic"] || "").toLowerCase();
-      const expected = shopifyWebhookSecret
-        ? crypto.createHmac("sha256", shopifyWebhookSecret).update(rawBody, "utf8").digest("base64")
-        : "";
-      const signatureBuffer = Buffer.from(signature);
-      const expectedBuffer = Buffer.from(expected);
-      const verified = Boolean(shopifyWebhookSecret && signature && signatureBuffer.length === expectedBuffer.length && crypto.timingSafeEqual(signatureBuffer, expectedBuffer));
+      const verified = verifyShopifyWebhook(rawBody, signature, shopifyWebhookSecret);
       if (!verified) {
         send(response, 401, "Invalid Shopify webhook signature");
         return;
       }
-      if (!["orders/create", "orders/paid", "orders/updated"].includes(topic)) {
+      if (!isSupportedShopifyOrderTopic(topic)) {
         send(response, 200, "Ignored");
         return;
       }
       try {
         const shopifyOrder = JSON.parse(rawBody || "{}");
-        const attributes = Array.isArray(shopifyOrder.note_attributes) ? shopifyOrder.note_attributes : [];
-        const reference = String(attributes.find((item) => item?.name === "cosmetic_house_order_id")?.value || "").slice(0, 48);
+        const reference = shopifyOrderReference(shopifyOrder.note_attributes);
         const shopifyId = String(shopifyOrder.id || "").trim();
         if (!shopifyId) throw new Error("Shopify order ID is missing.");
         const existing = reference
