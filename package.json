@@ -12,7 +12,8 @@
     "check:whatsapp": "node check-whatsapp-status.mjs",
     "check:social": "node check-social-status.mjs",
     "test": "node --test scripts/*.test.mjs",
-    "monitor:cosmo": "node scripts/sync-cosmo-source.mjs"
+    "monitor:cosmo": "node scripts/sync-cosmo-source.mjs",
+    "audit:catalogue": "node scripts/catalogue-reconciliation.mjs"
   },
   "engines": {
     "node": ">=20"
