@@ -1,7 +1,7 @@
 import http from "node:http";
 import crypto from "node:crypto";
 import { evaluatePayhereNotification } from "./scripts/payment-safety.mjs";
-import { isSupportedShopifyOrderTopic, shopifyOrderReference, verifyShopifyWebhook } from "./scripts/shopify-webhook-safety.mjs";
+import { isDuplicateShopifyEvent, isSupportedShopifyOrderTopic, shopifyOrderReference, verifyShopifyWebhook } from "./scripts/shopify-webhook-safety.mjs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 
@@ -1409,6 +1409,15 @@ http
         const existing = reference
           ? orders.find((order) => order.id === reference)
           : orders.find((order) => order.shopifyOrderId === shopifyId);
+        if (existing?.shopifyOrderId && existing.shopifyOrderId !== shopifyId) {
+          send(response, 409, "Shopify order reference conflict");
+          return;
+        }
+        const eventId = String(request.headers["x-shopify-event-id"] || "").trim();
+        if (isDuplicateShopifyEvent(existing, eventId)) {
+          send(response, 200, "Already processed");
+          return;
+        }
         const orderId = existing?.id || reference || `SHOPIFY-${shopifyId}`;
         const financialStatus = String(shopifyOrder.financial_status || "").toLowerCase();
         const paymentStatus = financialStatus === "paid" ? "Paid"
@@ -1449,6 +1458,9 @@ http
           notes: [existing?.notes, `Shopify order ${shopifyOrder.name || shopifyId}`].filter(Boolean).join(" | ").slice(0, 500),
           createdAt: existing?.createdAt || shopifyOrder.created_at || now,
           updatedAt: now,
+          shopifyWebhookEventIds: [
+            ...new Set([...(existing?.shopifyWebhookEventIds || []), ...(eventId ? [eventId] : [])]),
+          ].slice(-100),
           activity: [
             ...(existing?.activity || []),
             { at: now, text: `Verified Shopify webhook: ${topic} (${paymentStatus})` },
