@@ -1072,7 +1072,12 @@ function renderCart() {
   }
   const usesShopify = shopifyEnabled();
   if (paymentChoice) paymentChoice.hidden = usesShopify;
-  if (shopifyCheckoutNote) shopifyCheckoutNote.hidden = !usesShopify;
+  if (shopifyCheckoutNote) {
+    shopifyCheckoutNote.hidden = !state.cart.length;
+    shopifyCheckoutNote.textContent = usesShopify
+      ? "Payment options will be shown securely in Shopify checkout. Your order is confirmed only after checkout is completed."
+      : "Some products need direct order confirmation. Choose cash on delivery or bank transfer; we will confirm product availability and the final details before payment.";
+  }
   cardForm.hidden = usesShopify || selectedPaymentMethod() !== "Online card payment";
   if (paymentStatus) {
     paymentStatus.textContent = usesShopify
@@ -1694,7 +1699,10 @@ function showCancellationSaved(orderId, reason) {
 }
 
 function shopifyEnabled() {
-  return Boolean(shopifySettings.enabled && shopifySettings.shopDomain && shopifySettings.storefrontAccessToken);
+  const configured = Boolean(shopifySettings.enabled && shopifySettings.shopDomain && shopifySettings.storefrontAccessToken);
+  // Shopify checkout is only available when every item in the current cart has a mapped variant.
+  // Unmapped products fall back to the site's COD/bank-transfer order request instead of a dead-end error.
+  return configured && state.cart.every((product) => Boolean(shopifyVariantForProduct(product)));
 }
 
 function shopifyVariantForProduct(product) {
