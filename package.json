@@ -14,9 +14,14 @@
     "test": "node --test scripts/*.test.mjs",
     "monitor:cosmo": "node scripts/sync-cosmo-source.mjs",
     "audit:catalogue": "node scripts/catalogue-reconciliation.mjs",
-    "audit:shopify": "node scripts/shopify-variant-audit.mjs"
+    "audit:shopify": "node scripts/shopify-variant-audit.mjs",
+    "db:dry-run": "node scripts/database/migrate-json-to-sqlite.mjs --dry-run",
+    "db:migrate": "node scripts/database/migrate-json-to-sqlite.mjs"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
+  },
+  "dependencies": {
+    "better-sqlite3": "^12.4.1"
   }
 }
