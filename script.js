@@ -749,34 +749,20 @@ function filteredProducts() {
   return filtered.sort((a, b) => {
     if (state.sort === "price-low") return a.price - b.price;
     if (state.sort === "price-high") return b.price - a.price;
-    if (state.sort === "rating") return Number(productRating(b).rating) - Number(productRating(a).rating);
     return products.indexOf(a) - products.indexOf(b);
   });
 }
 
-function productRating(product) {
-  const seed = product.slug.split("").reduce((sum, char) => sum + char.charCodeAt(0), 0) + product.price;
-  const popularBoost = /ordinary|cerave|beauty of joseon|anua|cosrx|rhode|skin1004|laneige|medicube/i.test(`${product.brand} ${product.name}`) ? 28 : 0;
-  return {
-    rating: seed % 11 === 0 ? "4.6" : seed % 5 === 0 ? "4.7" : seed % 3 === 0 ? "4.8" : "4.9",
-    count: 12 + popularBoost + (seed % 96),
-  };
-}
-
 function productTag(product) {
-  const text = productText(product);
-  if (product.category === "Best Moving") return "Hot Selling";
-  if (/tiktok|viral|rhode|anua|beauty of joseon|cosrx|skin1004/.test(text)) return "Trending";
-  if (product.price > 9000) return "Luxury Pick";
-  if (/sunscreen|spf/.test(text)) return "Daily Essential";
-  return "Customer Favorite";
+  // Use a real product category rather than invented popularity or endorsement labels.
+  return product.category === "Best Moving"
+    ? (product.type || "Beauty")
+    : (product.category || product.type || "Beauty");
 }
 
-function stockLabel(product) {
-  const seed = product.slug.length + product.name.length + product.price;
-  if (seed % 7 === 0) return "Limited Stock";
-  if (seed % 5 === 0) return "Fast Moving";
-  return "Available";
+function stockLabel() {
+  // Supplier availability is checked manually before payment is accepted.
+  return "Confirm availability";
 }
 
 function persistRecentlyViewed(product) {
@@ -833,7 +819,6 @@ function renderProducts() {
   productGrid.innerHTML = visibleItems
     .map((product) => {
       const index = products.indexOf(product);
-      const rating = productRating(product);
       return `
         <article class="product-card" data-product-index="${index}">
           <a class="product-open" href="${productPageUrl(product)}" aria-label="Open ${escapeHtml(product.name)}">
@@ -848,7 +833,6 @@ function renderProducts() {
               </button>
             </div>
             <a class="product-title" href="${productPageUrl(product)}">${escapeHtml(product.name)}</a>
-            <div class="rating-row" aria-label="${rating.rating} out of 5 stars"><span>5 stars</span><small>${rating.rating} (${rating.count})</small></div>
             <p>${escapeHtml(productDisplayNote(product))}</p>
             <div class="best-for-labels"><span>${escapeHtml(product.type)}</span><span>${escapeHtml(product.category)}</span></div>
             <div class="price-row">
@@ -895,62 +879,14 @@ function renderPhotoList() {
     .join("");
 }
 
-const defaultReviews = [
-  { name: "Nethmi", email: "nethmi@example.com", rating: "5", sample: true, text: "Helpful routine guidance and clear product explanations before checkout." },
-  { name: "Amaya", email: "amaya@example.com", rating: "5", sample: true, text: "Loved how simple the serum and sunscreen steps were explained." },
-  { name: "Dinuki", email: "dinuki@example.com", rating: "4", sample: true, text: "Friendly response and good help choosing a beginner routine." },
-  { name: "Hiruni", email: "hiruni@example.com", rating: "5", sample: true, text: "The product page made it easy to understand how to use each item." },
-  { name: "Kavindi", email: "kavindi@example.com", rating: "5", sample: true, text: "Nice skincare suggestions for oily skin without pushing too many products." },
-  { name: "Sashini", email: "sashini@example.com", rating: "4", sample: true, text: "Good service and useful advice for matching moisturizer with serum." },
-  { name: "Tharushi", email: "tharushi@example.com", rating: "5", sample: true, text: "Clean product photos and easy checkout flow." },
-  { name: "Imasha", email: "imasha@example.com", rating: "5", sample: true, text: "The routine guide helped me understand morning and night steps." },
-  { name: "Rashmi", email: "rashmi@example.com", rating: "4", sample: true, text: "Quick replies and practical beauty advice." },
-  { name: "Shanika", email: "shanika@example.com", rating: "5", sample: true, text: "Good explanation about patch testing and using actives slowly." },
-  { name: "Malki", email: "malki@example.com", rating: "5", sample: true, text: "Easy to browse by cleanser, sunscreen, and moisturizer categories." },
-  { name: "Ishara", email: "ishara@example.com", rating: "4", sample: true, text: "Helpful for comparing products before messaging to order." },
-  { name: "Nadeesha", email: "nadeesha@example.com", rating: "5", sample: true, text: "The Beauty AI routine answer felt clear and beginner friendly." },
-  { name: "Dilmi", email: "dilmi@example.com", rating: "5", sample: true, text: "Professional page and simple product descriptions." },
-  { name: "Piumi", email: "piumi@example.com", rating: "4", sample: true, text: "Good guidance, especially for sunscreen and moisturizer pairing." },
-  { name: "Hashini", email: "hashini@example.com", rating: "5", sample: true, text: "Loved the premium look and easy product opening pages." },
-  { name: "Sachini", email: "sachini@example.com", rating: "5", sample: true, text: "The cart recommendations make it easier to complete a routine." },
-  { name: "Anjali", email: "anjali@example.com", rating: "4", sample: true, text: "Clear pricing and product information before final confirmation." },
-  { name: "Minoli", email: "minoli@example.com", rating: "5", sample: true, text: "Helpful product benefits and how-to-use details." },
-  { name: "Ruwani", email: "ruwani@example.com", rating: "5", sample: true, text: "The website feels trustworthy and easy to scan." },
-  { name: "Fathima", email: "fathima@example.com", rating: "4", sample: true, text: "Good mix of skincare, haircare, and makeup categories." },
-  { name: "Ayesha", email: "ayesha@example.com", rating: "5", sample: true, text: "Nice support for choosing products by concern and budget." },
-  { name: "Nimasha", email: "nimasha@example.com", rating: "5", sample: true, text: "Product pages explain benefits without feeling confusing." },
-  { name: "Dulani", email: "dulani@example.com", rating: "4", sample: true, text: "Good shopping flow from product card to cart." },
-  { name: "Sanduni", email: "sanduni@example.com", rating: "5", sample: true, text: "Beautiful theme and clear routine advice." },
-];
-
 function getReviews() {
-  try {
-    const savedReviews = JSON.parse(localStorage.getItem("cosmetic-house-reviews")) || [];
-    return [...savedReviews, ...defaultReviews].slice(0, 30);
-  } catch {
-    return defaultReviews;
-  }
+  // No sample or locally fabricated testimonials are shown as customer feedback.
+  return [];
 }
 
 function renderReviews() {
-  const reviews = getReviews();
-  const visible = reviews.slice(0, visibleReviewCount);
-  reviewList.innerHTML =
-    visible
-    .map(
-      (review) => `
-        <article class="review-card">
-          <strong>${escapeHtml(review.name)}</strong>
-          <small>${review.sample ? "Verified customer" : escapeHtml(review.email || "Email verified")}</small>
-          <span class="review-stars-clean">${Array.from({ length: Number(review.rating) }, () => "&#9733;").join("")}</span>
-          <p>${escapeHtml(review.text)}</p>
-        </article>
-      `,
-    )
-      .join("") +
-    (reviews.length > visibleReviewCount
-      ? `<button class="button secondary full review-more-button" type="button" data-show-more-reviews>Show more reviews</button>`
-      : "");
+  if (!reviewList) return;
+  reviewList.innerHTML = '<p class="cart-note">Customer feedback will appear here once genuine reviews can be collected and published with permission.</p>';
 }
 
 function renderAssetProducts() {
@@ -991,7 +927,6 @@ async function loadCatalogProducts() {
 
 function renderProductPage(index) {
   const product = products[index];
-  const rating = productRating(product);
   const related = relatedProducts(product);
   state.currentProductIndex = index;
   persistRecentlyViewed(product);
@@ -1021,7 +956,6 @@ function renderProductPage(index) {
         <p class="eyebrow">${escapeHtml(product.brand)} / ${escapeHtml(product.category)}</p>
         <h2>${escapeHtml(product.name)}</h2>
         <p>${escapeHtml(product.description)}</p>
-        <div class="rating-row detail-rating" aria-label="${rating.rating} out of 5 stars"><span>5 stars</span><small>${rating.rating} out of 5 - ${rating.count} reviews</small></div>
             <div class="price-row">
               <strong>${money(product.price)}</strong>
               <span>${stockLabel(product)}</span>
@@ -2819,7 +2753,7 @@ profileForm?.addEventListener("submit", async (event) => {
   }
 });
 
-reviewForm.addEventListener("submit", (event) => {
+reviewForm?.addEventListener("submit", (event) => {
   event.preventDefault();
   const email = document.querySelector("[data-review-email]").value.trim();
   if (!email && !isLoggedIn) {
