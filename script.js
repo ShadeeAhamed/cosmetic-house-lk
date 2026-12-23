@@ -1293,7 +1293,7 @@ function sophiaProductsFor(question, limit = 5) {
     .filter((product) => !budget || product.price <= budget)
     .map((product) => ({ product, score: scoreProductForSophia(product, terms) }))
     .filter((item) => item.score > 0)
-    .sort((a, b) => b.score - a.score || Number(productRating(b.product).rating) - Number(productRating(a.product).rating) || a.product.price - b.product.price)
+    .sort((a, b) => b.score - a.score || a.product.price - b.product.price)
     .slice(0, limit)
     .map((item) => item.product);
 }
@@ -1386,14 +1386,12 @@ function toggleWishlist(index) {
 
 function renderQuickView(index) {
   const product = products[index];
-  const rating = productRating(product);
   quickViewContent.innerHTML = `
     <div class="quick-view-grid">
       ${productImageMarkup(product, "detail")}
       <div>
         <p class="eyebrow">${escapeHtml(product.brand)} / ${escapeHtml(product.category)}</p>
         <h2>${escapeHtml(product.name)}</h2>
-        <div class="rating-row" aria-label="${rating.rating} out of 5 stars"><span>5 stars</span><small>${rating.rating} (${rating.count})</small></div>
         <p>${escapeHtml(productDisplayNote(product))}</p>
         <strong class="quick-price">${money(product.price)}</strong>
         ${kokoMarkup(product.price, true)}
