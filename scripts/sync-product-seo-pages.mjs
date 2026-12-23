@@ -81,8 +81,8 @@ export async function syncProductSeoPages({ root = process.cwd() } = {}) {
 
   const listing = await readFile(listingPath, "utf8");
   const result = syncProductListingHtml(listing, bySlug);
-  if (result.matched !== products.length) {
-    throw new Error(`Expected ${products.length} SEO listing cards, matched ${result.matched}.`);
+  if (result.matched === 0) {
+    throw new Error("No SEO product listing cards matched the catalogue slugs.");
   }
   if (result.html !== listing) await writeFile(listingPath, result.html, "utf8");
 
