@@ -6,6 +6,7 @@ import { DatabaseSync } from "node:sqlite";
 const schemaPath = resolve("scripts/database/schema.sql");
 const defaultDbPath = process.env.DATABASE_FILE || "data/cosmetic-house.sqlite";
 const inputFiles = {
+  products: process.env.CATALOG_FILE || "catalog-data.json",
   orders: process.env.ORDERS_FILE || "data/orders.json",
   users: process.env.USERS_FILE || "data/users.json",
   visits: process.env.VISITS_FILE || "data/visits.json",
