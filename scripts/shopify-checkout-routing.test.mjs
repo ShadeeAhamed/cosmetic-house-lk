@@ -16,3 +16,9 @@ test("unmapped cart items show the manual COD/bank transfer confirmation path", 
 test("Shopify checkout refuses a cart containing an unmapped product instead of silently dropping it", () => {
   assert.match(source, /if \(!lines\.length \|\| lines\.length !== state\.cart\.length\)/);
 });
+
+test("Shopify checkout errors reveal a manual payment fallback instead of trapping the customer", () => {
+  assert.match(source, /shopifyCheckoutUnavailable = true/);
+  assert.match(source, /Shopify checkout is temporarily unavailable/);
+  assert.match(source, /COD or bank transfer/);
+});
