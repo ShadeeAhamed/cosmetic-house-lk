@@ -1,4 +1,6 @@
-const deliveryCharge = 450;
+const standardDeliveryCharge = 450;
+const freeDeliveryThreshold = 20000;
+const deliveryFeeFor = (subtotal) => subtotal > freeDeliveryThreshold ? 0 : standardDeliveryCharge;
 const whatsappNumber = "94762245570";
 const paymentApiBase = (window.COSMETIC_HOUSE_PAYMENT_API || "").replace(/\/$/, "");
 const orderApiBase = paymentApiBase;
@@ -1086,7 +1088,8 @@ function selectedPaymentMethod() {
 
 function renderCart() {
   const subtotal = state.cart.reduce((sum, product) => sum + product.price, 0);
-  const total = subtotal ? subtotal + deliveryCharge : 0;
+  const delivery = subtotal ? deliveryFeeFor(subtotal) : 0;
+  const total = subtotal ? subtotal + delivery : 0;
   const orderId = state.currentOrderId || createOrderId();
   state.currentOrderId = orderId;
 
@@ -1120,7 +1123,7 @@ function renderCart() {
 
   const payment = selectedPaymentMethod();
   const orderItems = state.cart.map((product) => `- ${product.name}: ${money(product.price)}`).join("\n") || "- Product name";
-  const message = `Hi Cosmetic House.lk, I want to order.\nOrder ID: ${orderId}\n${orderItems}\n\nDelivery: ${money(deliveryCharge)}\nTotal: ${money(total)}\nPayment method: ${payment}\n${ownerConfirmationNote()}`;
+  const message = `Hi Cosmetic House.lk, I want to order.\nOrder ID: ${orderId}\n${orderItems}\n\nDelivery: ${money(delivery)}\nTotal: ${money(total)}\nPayment method: ${payment}\n${ownerConfirmationNote()}`;
   if (whatsAppCheckoutLink) whatsAppCheckoutLink.href = whatsAppUrl(message);
   if (orderIdPreview) orderIdPreview.textContent = orderId;
   if (orderIdField) orderIdField.value = orderId;
@@ -1626,6 +1629,7 @@ async function loadCloudCustomerState() {
 function orderPayloadFromForm(form) {
   const formData = new FormData(form);
   const subtotal = state.cart.reduce((sum, product) => sum + product.price, 0);
+  const delivery = deliveryFeeFor(subtotal);
   const email = String(formData.get("customer_email") || "").trim();
   const phone = String(formData.get("customer_phone") || "").trim();
   return {
@@ -1651,8 +1655,8 @@ function orderPayloadFromForm(form) {
       quantity: 1,
     })),
     subtotal,
-    delivery: deliveryCharge,
-    total: subtotal + deliveryCharge,
+    delivery,
+    total: subtotal + delivery,
   };
 }
 
@@ -1834,6 +1838,7 @@ async function cancelCurrentOrder() {
     return;
   }
   const subtotal = state.cart.reduce((sum, product) => sum + product.price, 0);
+  const delivery = deliveryFeeFor(subtotal);
   const orderId = state.currentOrderId || createOrderId();
   await recordOrder({
     id: orderId,
@@ -1844,8 +1849,8 @@ async function cancelCurrentOrder() {
     customer: { name: "Customer", email: "", phone: "", city: "", address: "" },
     items: state.cart.map((product) => ({ name: product.name, price: product.price, slug: product.slug, quantity: 1 })),
     subtotal,
-    delivery: deliveryCharge,
-    total: subtotal ? subtotal + deliveryCharge : 0,
+    delivery,
+    total: subtotal ? subtotal + delivery : 0,
     tracking: `Cancellation reason: ${reason}`,
     activity: [{ at: new Date().toISOString(), text: `Customer cancelled: ${reason}` }],
   });
@@ -1898,7 +1903,8 @@ async function startPayhereCheckout(form) {
 
   const formData = new FormData(form);
   const subtotal = state.cart.reduce((sum, product) => sum + product.price, 0);
-  const total = subtotal + deliveryCharge;
+  const delivery = deliveryFeeFor(subtotal);
+  const total = subtotal + delivery;
   const response = await fetch(`${paymentApiBase}/api/payhere/checkout`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
