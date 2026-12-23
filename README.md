@@ -207,3 +207,31 @@ After publishing:
 - Request bodies are size-limited; login, OTP, order, visit, and payment-start endpoints have basic rate limits.
 
 These controls are application-level hardening; verify the live hosting configuration and perform a fresh deployment before treating them as active on the public site.
+
+
+## Free SQLite database (staged; not active on production)
+
+The repository now includes a self-hosted SQLite database foundation. It requires no Supabase subscription and stores the database on the Node.js server's persistent disk.
+
+Files:
+
+- `scripts/database/schema.sql` - normalized customers, products, orders, order items, payments, invoices, staff, status history, stock movements and audit logs.
+- `scripts/database/migrate-json-to-sqlite.mjs` - JSON-to-SQLite migration utility with pre-migration JSON backups and a dry-run mode.
+- `scripts/database/migrate-json-to-sqlite.test.mjs` - migration and integrity tests.
+
+After installing dependencies on a compatible Node.js host:
+
+```bash
+npm install
+npm run db:dry-run
+```
+
+Review the counts and paths before running the actual migration:
+
+```bash
+npm run db:migrate
+```
+
+Set `DATABASE_FILE` to a location on persistent server storage before migration. Keep this file, its SQLite journal/WAL files, and the backup directory out of Git and public web roots. The migration utility creates `.pre-sqlite-backup` copies of the JSON source files and can be run repeatedly without duplicating order rows.
+
+**Current status:** schema and migration tooling are staged only. The existing backend still uses its current JSON/Supabase persistence path. Do not run the migration against production data or switch the live service until the persistent disk, runtime Node version, data backup, rollback plan and checkout/webhook regression tests are confirmed. PR #6 must remain unmerged and no production deployment is authorised by this documentation.
