@@ -16,7 +16,8 @@
     "audit:catalogue": "node scripts/catalogue-reconciliation.mjs",
     "audit:shopify": "node scripts/shopify-variant-audit.mjs",
     "db:dry-run": "node scripts/database/migrate-json-to-sqlite.mjs --dry-run",
-    "db:migrate": "node scripts/database/migrate-json-to-sqlite.mjs"
+    "db:migrate": "node scripts/database/migrate-json-to-sqlite.mjs",
+    "sync:product-pages": "node scripts/sync-product-seo-pages.mjs"
   },
   "engines": {
     "node": ">=22"
