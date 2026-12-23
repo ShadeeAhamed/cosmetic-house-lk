@@ -95,6 +95,7 @@ export async function migrateJsonToSqlite({
         payload_json=excluded.payload_json,updated_at=excluded.updated_at
     `);
     const deleteItems = db.prepare("DELETE FROM order_items WHERE order_id=?");
+    const findProduct = db.prepare("SELECT slug FROM products WHERE slug=?");
     const insertItem = db.prepare(`
       INSERT INTO order_items(order_id,product_slug,product_name,quantity,unit_price,line_total)
       VALUES(?,?,?,?,?,?)
@@ -149,7 +150,9 @@ export async function migrateJsonToSqlite({
       for (const item of items) {
         const quantity = Math.max(1, Math.floor(Number(item.quantity || 1)));
         const unitPrice = Math.max(0, Number(item.price || 0));
-        insertItem.run(id, item.slug ? safeString(item.slug,160) : null,
+        const requestedSlug = item.slug ? safeString(item.slug,160) : "";
+        const productSlug = requestedSlug && findProduct.get(requestedSlug) ? requestedSlug : null;
+        insertItem.run(id, productSlug,
           safeString(item.name || "Item",180), quantity, unitPrice, quantity * unitPrice);
       }
       insertHistory.run(id, safeString(order.status || "New Order",60), now, id);
