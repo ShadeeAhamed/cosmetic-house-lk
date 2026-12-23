@@ -477,6 +477,7 @@ const quickViewDialog = document.querySelector("[data-quick-view-dialog]");
 const quickViewContent = document.querySelector("[data-quick-view-content]");
 let cameraStream = null;
 let capturedImageName = "";
+let shopifyCheckoutUnavailable = false;
 const paymentGateway = {
   checked: false,
   ready: false,
@@ -1076,7 +1077,9 @@ function renderCart() {
     shopifyCheckoutNote.hidden = !state.cart.length;
     shopifyCheckoutNote.textContent = usesShopify
       ? "Payment options will be shown securely in Shopify checkout. Your order is confirmed only after checkout is completed."
-      : "Some products need direct order confirmation. Choose cash on delivery or bank transfer; we will confirm product availability and the final details before payment.";
+      : shopifyCheckoutUnavailable
+        ? "Shopify checkout is temporarily unavailable. You can still submit an order request using cash on delivery or bank transfer; we will confirm availability before payment."
+        : "Some products need direct order confirmation. Choose cash on delivery or bank transfer; we will confirm product availability and the final details before payment.";
   }
   cardForm.hidden = usesShopify || selectedPaymentMethod() !== "Online card payment";
   if (paymentStatus) {
@@ -1702,7 +1705,7 @@ function shopifyEnabled() {
   const configured = Boolean(shopifySettings.enabled && shopifySettings.shopDomain && shopifySettings.storefrontAccessToken);
   // Shopify checkout is only available when every item in the current cart has a mapped variant.
   // Unmapped products fall back to the site's COD/bank-transfer order request instead of a dead-end error.
-  return configured && state.cart.every((product) => Boolean(shopifyVariantForProduct(product)));
+  return configured && !shopifyCheckoutUnavailable && state.cart.every((product) => Boolean(shopifyVariantForProduct(product)));
 }
 
 function shopifyVariantForProduct(product) {
@@ -2062,9 +2065,11 @@ orderForm?.addEventListener("submit", async (event) => {
       }
       window.location.href = checkoutUrl;
     } catch (error) {
-      alert(error.message);
+      console.warn("Shopify checkout unavailable; switching to manual order options:", error.message);
+      shopifyCheckoutUnavailable = true;
       checkoutButton.disabled = false;
       renderCart();
+      showToast("Shopify checkout is temporarily unavailable. You can still place an order request with COD or bank transfer.", "info");
     }
     return;
   }
