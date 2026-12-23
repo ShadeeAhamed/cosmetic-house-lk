@@ -21,3 +21,10 @@ assets/products-watermarked/
 
 .DS_Store
 Thumbs.db
+
+# Local database and generated invoice files must never be committed.
+data/*.sqlite
+data/*.sqlite-*
+data/*.db
+data/backups/
+invoices/
