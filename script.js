@@ -965,7 +965,7 @@ function renderProductPage(index) {
         <div class="detail-trust-row">
           <span>100% authentic sourcing</span>
           <span>Islandwide delivery</span>
-          <span>COD / bank / card ready</span>
+          <span>Cash on delivery / bank transfer</span>
         </div>
       <div class="detail-list">
         <article><strong>Why use it</strong><span>${escapeHtml(product.benefits.join(", "))}.</span></article>
@@ -974,7 +974,7 @@ function renderProductPage(index) {
         <article><strong>Best to use with</strong><span>${escapeHtml(product.useWith)}</span></article>
         <article><strong>Routine pairing</strong><span>${escapeHtml(pairingRecommendation(product))}</span></article>
         <article><strong>How to use</strong><span>${escapeHtml(product.routine)}</span></article>
-        <article><strong>Delivery</strong><span>Estimated delivery is usually 2-5 working days after confirmation, depending on city and courier flow.</span></article>
+        <article><strong>Delivery</strong><span>Delivery timing is confirmed after order review and depends on your destination, courier availability, and product readiness.</span></article>
         <article><strong>FAQ</strong><span>Patch test first. Avoid using too many actives together. Message us if you need routine matching before ordering.</span></article>
       </div>
       <div class="love-panel">
