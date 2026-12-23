@@ -519,18 +519,12 @@ function kokoInstallmentValue(price) {
   return Math.ceil(numericPrice / 3);
 }
 
-function kokoMarkup(price, compact = false, context = "product") {
-  const installment = kokoInstallmentValue(price);
-  const label = compact
-    ? `3 x ${money(installment)}`
-    : context === "cart"
-      ? `Or pay: 3 x ${money(installment)} with KOKO`
-      : `Pay in 3 Interest-Free Installments with KOKO - 3 x ${money(installment)}`;
-
+function kokoMarkup(_price, compact = false, context = "product") {
+  // Do not display an installment amount until the official KOKO merchant checkout is active.
   return `
-    <div class="koko-installment${compact ? " compact" : ""}${context === "cart" ? " cart" : ""}">
+    <div class="koko-installment koko-coming-soon${compact ? " compact" : ""}${context === "cart" ? " cart" : ""}" aria-label="KOKO payments coming soon">
       <img class="koko-logo-img" src="assets/brand/koko-logo.svg" alt="KOKO" loading="lazy" decoding="async" />
-      <span>${label}</span>
+      <span>KOKO payments coming soon</span>
     </div>
   `;
 }
