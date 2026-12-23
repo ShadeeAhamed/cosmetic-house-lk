@@ -46,7 +46,7 @@ The migration should create these tables with foreign keys enabled:
 
 ## Recommended staged implementation
 
-1. Add `better-sqlite3` (or Node's built-in `node:sqlite` only after confirming deployed Node runtime compatibility).
+1. Use Node's built-in `node:sqlite` on Node.js 22.13 or newer for the migration tooling; no paid service or external SQLite package is required. Keep the existing live backend runtime unchanged until its host version is verified.
 2. Add `scripts/database/schema.sql` and `scripts/database/sqlite-store.mjs`.
 3. Add `scripts/database/migrate-json-to-sqlite.mjs` with backup, dry-run, transaction and idempotency.
 4. Add automated tests for schema, foreign keys, idempotent import, Shopify order reconciliation, manual order creation, and totals.
