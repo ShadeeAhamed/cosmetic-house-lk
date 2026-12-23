@@ -2915,7 +2915,7 @@ async function initStorefront() {
   await loadCloudCustomerState();
   initScrollReveal();
   openInitialProductFromHash();
-  maybeOpenLoginPrompt();
+  // Login is opt-in: never interrupt browsing with an automatic account dialog.
 }
 
 initStorefront();
@@ -2966,10 +2966,3 @@ function trackWebsiteVisit() {
     .catch(() => {});
 }
 
-function maybeOpenLoginPrompt() {
-  if (isLoggedIn || sessionStorage.getItem("cosmetic-house-login-dismissed") === "true") return;
-  window.setTimeout(() => {
-    updateAuthMode("login");
-    if (!loginDialog.open) loginDialog.showModal();
-  }, 800);
-}
