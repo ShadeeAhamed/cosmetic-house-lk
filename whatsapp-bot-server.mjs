@@ -1,6 +1,7 @@
 import http from "node:http";
 import crypto from "node:crypto";
 import { evaluatePayhereNotification } from "./scripts/payment-safety.mjs";
+import { calculateDeliveryFee } from "./scripts/delivery-pricing.mjs";
 import { isDuplicateShopifyEvent, isSupportedShopifyOrderTopic, shopifyOrderReference, verifyShopifyWebhook } from "./scripts/shopify-webhook-safety.mjs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
@@ -326,7 +327,9 @@ function normalizeOrder(payload, source = "website") {
     : incomingItems;
   if (!items.length) throw new Error("Cart is empty.");
   const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
-  const delivery = trustedPricing ? 450 : Math.max(0, Number(payload.delivery || 450));
+  const delivery = trustedPricing
+    ? calculateDeliveryFee(subtotal)
+    : Math.max(0, Number(payload.delivery ?? 450));
   const discount = trustedPricing ? 0 : Math.max(0, Number(payload.discount || 0));
   const requestedId = String(payload.id || payload.orderId || "").slice(0, 48);
   const id = source === "manual" ? (requestedId || `CHLK-MANUAL-${Date.now()}`) : (requestedId && !orders.some((order) => order.id === requestedId) ? requestedId : `CHLK-${Date.now()}-${crypto.randomBytes(4).toString("hex")}`);
