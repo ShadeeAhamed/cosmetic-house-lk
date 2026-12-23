@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 const source = await readFile(new URL("../script.js", import.meta.url), "utf8");
 
 test("Shopify checkout is selected only when every cart product has a variant mapping", () => {
-  assert.match(source, /function shopifyEnabled\\(\\)\\s*\\{[\\s\\S]*?configured && !shopifyCheckoutUnavailable && state\\.cart\\.every\\(\\(product\\) => Boolean\\(shopifyVariantForProduct\\(product\\)\\)\\)/);
+  assert.match(source, /function shopifyEnabled\(\)\s*\{[\s\S]*?configured && !shopifyCheckoutUnavailable && state\.cart\.every\(\(product\) => Boolean\(shopifyVariantForProduct\(product\)\)\)/);
 });
 
 test("unmapped cart items show the manual COD/bank transfer confirmation path", () => {
