@@ -1568,7 +1568,7 @@ http
           return;
         }
         const storedToken = String(invoice.fileName || "").replace(/\.pdf$/i, "");
-        const pdf = await invoiceFiles.read(storedToken);
+        const pdf = await invoiceFiles.readFileName(invoice.fileName);
         response.writeHead(200, {
           "Content-Type": "application/pdf",
           "Content-Length": pdf.length,
