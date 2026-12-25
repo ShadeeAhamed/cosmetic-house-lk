@@ -220,6 +220,38 @@ export class SQLiteStore {
     }
   }
 
+  saveInvoice(invoice) {
+    this.assertOpen();
+    const order = this.db.prepare("SELECT id FROM orders WHERE id=?").get(invoice.orderId);
+    if (!order) throw new Error("Invoice order not found in SQLite.");
+    this.db.prepare(`
+      INSERT INTO invoices(order_id,invoice_number,file_path,generated_at,updated_at)
+      VALUES(?,?,?,?,?)
+    `).run(invoice.orderId, invoice.invoiceNumber, invoice.fileName, invoice.generatedAt, invoice.updatedAt);
+  }
+
+  listInvoices() {
+    this.assertOpen();
+    return this.db.prepare("SELECT id,order_id,invoice_number,file_path,generated_at,updated_at FROM invoices ORDER BY generated_at DESC")
+      .all().map((row) => ({
+        id: String(row.id),
+        orderId: row.order_id,
+        invoiceNumber: row.invoice_number,
+        fileName: row.file_path,
+        generatedAt: row.generated_at,
+        updatedAt: row.updated_at,
+      }));
+  }
+
+  getInvoice(id) {
+    this.assertOpen();
+    const row = this.db.prepare("SELECT id,order_id,invoice_number,file_path,generated_at,updated_at FROM invoices WHERE id=?").get(Number(id));
+    return row ? {
+      id: String(row.id), orderId: row.order_id, invoiceNumber: row.invoice_number,
+      fileName: row.file_path, generatedAt: row.generated_at, updatedAt: row.updated_at,
+    } : null;
+  }
+
   close() {
     if (this.db) this.db.close();
     this.db = null;
