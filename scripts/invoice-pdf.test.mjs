@@ -24,7 +24,7 @@ test("creates a readable PDF with Cosmetic House invoice content and magenta acc
   assert.match(stream,/COSMETIC HOUSE LK/);
   assert.match(stream,/CHLK-20261225-ABC123/);
   assert.match(stream,/Hydrating Serum/);
-  assert.match(stream,/5450/);
+  assert.match(stream,/LKR 5,450/);
   assert.match(source,/0\.95 0\.08 0\.55/);
   assert.match(source,/%%EOF/);
 });
