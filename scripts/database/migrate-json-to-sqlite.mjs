@@ -1,6 +1,7 @@
 import { readFile, mkdir, copyFile, access } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 
 const schemaPath = resolve("scripts/database/schema.sql");
@@ -23,6 +24,18 @@ async function readArray(file) {
   const value = JSON.parse(await readFile(file, "utf8"));
   if (!Array.isArray(value)) throw new Error(`Expected a JSON array in ${file}`);
   return value;
+}
+
+function legacyRecordKey(source, row) {
+  const explicit = row?.id || row?.contact || row?.email || row?.phone;
+  if (explicit) return safeString(explicit, 220).trim();
+  if (source === "wishlist") {
+    const contact = safeString(row?.customerContact || row?.contact || "", 160).trim();
+    const product = safeString(row?.productId || row?.slug || row?.product?.slug || "", 160).trim();
+    if (contact || product) return `${contact}:${product}`.slice(0, 220);
+  }
+  const stable = JSON.stringify(row ?? {});
+  return createHash("sha256").update(`${source}:${stable}`).digest("hex");
 }
 
 function safeString(value, max = 500) {
@@ -105,6 +118,12 @@ export async function migrateJsonToSqlite({
       SELECT ?, '', ?, 'migration', 'Imported from JSON backup', ?
       WHERE NOT EXISTS (SELECT 1 FROM order_status_history WHERE order_id=? AND actor='migration')
     `);
+    const upsertLegacyRecord = db.prepare(`
+      INSERT INTO legacy_records(source,record_key,payload_json,created_at,updated_at)
+      VALUES(?,?,?,?,?)
+      ON CONFLICT(source,record_key) DO UPDATE SET
+        payload_json=excluded.payload_json,updated_at=excluded.updated_at
+    `);
 
     for (const product of data.products || []) {
       const slug = safeString(product.slug || product.id, 160).trim();
@@ -158,6 +177,15 @@ export async function migrateJsonToSqlite({
       insertHistory.run(id, safeString(order.status || "New Order",60), now, id);
     }
 
+    for (const source of ["users", "visits", "carts", "wishlist"]) {
+      for (const row of data[source] || []) {
+        const key = legacyRecordKey(source, row);
+        const now = safeString(row?.updatedAt || row?.createdAt || new Date().toISOString(), 40);
+        upsertLegacyRecord.run(
+          source, key, JSON.stringify(row), safeString(row?.createdAt || now, 40), now
+        );
+      }
+    }
     db.exec("COMMIT;");
     return { dryRun: false, dbPath: resolve(dbPath), counts: summary, imported: true,
       backups: Object.values(files).filter((file) => data[Object.keys(files).find(k => files[k] === file)]?.length).map(file => `${resolve(file)}.pre-sqlite-backup`) };
