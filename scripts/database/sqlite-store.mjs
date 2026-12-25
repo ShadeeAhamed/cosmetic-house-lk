@@ -153,6 +153,15 @@ export class SQLiteStore {
         discount=excluded.discount,total=excluded.total,tracking=excluded.tracking,notes=excluded.notes,
         payload_json=excluded.payload_json,updated_at=excluded.updated_at
     `);
+    const findExistingOrder = this.db.prepare("SELECT status FROM orders WHERE id=?");
+    const insertStatusHistory = this.db.prepare(`
+      INSERT INTO order_status_history(order_id,previous_status,new_status,actor,note,created_at)
+      VALUES(?,?,?,?,?,?)
+    `);
+    const insertAuditLog = this.db.prepare(`
+      INSERT INTO audit_logs(actor,action,entity_type,entity_id,change_summary,created_at)
+      VALUES(?,?,?,?,?,?)
+    `);
     const deleteItems = this.db.prepare("DELETE FROM order_items WHERE order_id=?");
     const findProduct = this.db.prepare("SELECT slug FROM products WHERE slug=?");
     const insertItem = this.db.prepare(`
@@ -174,6 +183,17 @@ export class SQLiteStore {
           customerId = findCustomer.get(customer.key)?.id ?? null;
         }
         const items = Array.isArray(order.items) ? order.items : [];
+        const existingOrder = findExistingOrder.get(id);
+        const nextStatus = text(order.status || "New Order", 60);
+        if (!existingOrder || existingOrder.status !== nextStatus) {
+          const activity = Array.isArray(order.activity) ? order.activity : [];
+          const latestActivity = activity.at(-1);
+          const actor = text(order.updatedBy || order.actor || "system", 120);
+          const note = text(latestActivity?.text || (existingOrder ? "Order status updated" : "Order created"), 300);
+          insertStatusHistory.run(id, existingOrder?.status || "", nextStatus, actor, note, now);
+          insertAuditLog.run(actor, existingOrder ? "order.status_changed" : "order.created", "order", id,
+            existingOrder ? `${existingOrder.status} -> ${nextStatus}` : `Created with status ${nextStatus}`, now);
+        }
         const subtotal = Math.max(0, Number(order.subtotal ?? items.reduce((sum, item) => sum + Number(item.price || 0) * Number(item.quantity || 1), 0)));
         const delivery = Math.max(0, Number(order.delivery || 0));
         const discount = Math.max(0, Number(order.discount || 0));
