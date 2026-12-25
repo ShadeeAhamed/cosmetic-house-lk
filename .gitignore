@@ -29,3 +29,6 @@ data/*.db
 data/backups/
 invoices/
 data/invoices/
+
+# Staff password hashes and account manifests are private runtime data.
+data/staff-accounts.json*
