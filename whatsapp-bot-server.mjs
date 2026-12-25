@@ -3,6 +3,7 @@ import crypto from "node:crypto";
 import { evaluatePayhereNotification } from "./scripts/payment-safety.mjs";
 import { calculateDeliveryFee } from "./scripts/delivery-pricing.mjs";
 import { isDuplicateShopifyEvent, isSupportedShopifyOrderTopic, shopifyOrderReference, verifyShopifyWebhook } from "./scripts/shopify-webhook-safety.mjs";
+import { createAdminSessionManager } from "./scripts/admin-auth.mjs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 
@@ -76,6 +77,7 @@ const allowedOrigins = new Set(
 let catalog = [];
 let automationRules = {};
 const customerSessions = new Map();
+const adminSessions = createAdminSessionManager();
 let orders = [];
 let users = [];
 let visits = [];
@@ -305,9 +307,14 @@ function allowRate(request, key, limit = 12, windowMs = 60_000) {
   return true;
 }
 
+function adminSessionToken(request) {
+  const authorization = String(request.headers.authorization || "");
+  return authorization.startsWith("Bearer ") ? authorization.slice(7).trim() : "";
+}
+
 function authorizeAdmin(request) {
-  if (!adminPin || !allowRate(request, "admin-auth", 120, 15 * 60_000)) return false;
-  return safeEqual(request.headers["x-admin-pin"], adminPin);
+  const session = adminSessions.get(adminSessionToken(request));
+  return Boolean(session && ["owner", "manager", "staff"].includes(session.role));
 }
 
 function issueCustomerSession(contact) {
@@ -1366,6 +1373,40 @@ http
       } catch (error) {
         sendJson(response, 400, { ok: false, message: error.message }, origin);
       }
+      return;
+    }
+
+    if (request.method === "POST" && url.pathname === "/api/admin/login") {
+      if (!allowRate(request, "admin-login", 5, 15 * 60_000)) {
+        sendJson(response, 429, { ok: false, message: "Too many admin login attempts. Please try again later." }, origin);
+        return;
+      }
+      try {
+        const payload = JSON.parse((await readBody(request)) || "{}");
+        if (!adminPin) {
+          sendJson(response, 503, { ok: false, message: "Admin login is not configured on the server." }, origin);
+          return;
+        }
+        if (!safeEqual(String(payload.pin || "").trim(), adminPin)) {
+          sendJson(response, 401, { ok: false, message: "Incorrect Admin PIN." }, origin);
+          return;
+        }
+        const session = adminSessions.issue({ username: "owner", role: "owner" });
+        sendJson(response, 200, {
+          ok: true,
+          token: session.token,
+          user: { username: session.username, role: session.role },
+          expiresAt: new Date(session.expiresAt).toISOString(),
+        }, origin);
+      } catch (error) {
+        sendJson(response, 400, { ok: false, message: error.message }, origin);
+      }
+      return;
+    }
+
+    if (request.method === "POST" && url.pathname === "/api/admin/logout") {
+      adminSessions.revoke(adminSessionToken(request));
+      sendJson(response, 200, { ok: true }, origin);
       return;
     }
 
