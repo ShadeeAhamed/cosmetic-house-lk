@@ -168,6 +168,15 @@ function renderStats() {
   const today = localDateKey(new Date());
   const todayOrders = recordedOrders.filter((order) => localDateKey(order.createdAt) === today).length;
   const pending = recordedOrders.filter((order) => !["Delivered", "Cancelled"].includes(order.status)).length;
+  if (state.user?.role !== "owner") {
+    statsEl.innerHTML = `
+      <article><span>Orders in this dashboard</span><strong>${recordedOrders.length}</strong></article>
+      <article><span>Today's recorded orders</span><strong>${todayOrders}</strong></article>
+      <article><span>Open recorded orders</span><strong>${pending}</strong></article>
+      <article><span>Shopify checkout starts</span><strong>${checkoutLeads.length}</strong></article>
+    `;
+    return;
+  }
   const todayUsers = state.users.filter((user) => localDateKey(user.createdAt) === today).length;
   const todayVisits = state.visits.filter((visit) => localDateKey(visit.createdAt) === today).length;
   statsEl.innerHTML = `
@@ -330,6 +339,7 @@ async function printInvoice(id) {
 document.querySelector("[data-admin-login]").addEventListener("submit", async (event) => {
   event.preventDefault();
   const pin = pinInput.value.trim();
+  const username = usernameInput?.value.trim() || "";
   if (!apiBase) {
     setConnectionStatus("Live admin login is unavailable because the private order service is not configured.", "error");
     return;
@@ -338,7 +348,7 @@ document.querySelector("[data-admin-login]").addEventListener("submit", async (e
     const response = await fetch(`${apiBase}/api/admin/login`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ pin: usernameInput?.value.trim() ? "" : pin, username: usernameInput?.value.trim() || "", password: usernameInput?.value.trim() ? pin : "" }),
+      body: JSON.stringify(username ? { username, password: pin } : { pin }),
       cache: "no-store",
     });
     const payload = await response.json().catch(() => ({}));
