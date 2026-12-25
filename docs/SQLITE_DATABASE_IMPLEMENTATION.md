@@ -10,7 +10,7 @@ Use SQLite on the existing Node.js backend. Do not require Supabase or any paid 
 - Current persistence: JSON files configured through `ORDERS_FILE`, `USERS_FILE`, `VISITS_FILE`, `CARTS_FILE`, and `WISHLIST_FILE`.
 - Optional Supabase persistence exists and is enabled only when both `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are present.
 - Existing Shopify order webhook: `POST /webhooks/shopify/orders`; validates HMAC, ignores unsupported topics, deduplicates Shopify event IDs, reconciles orders by the Cosmetic House cart reference or Shopify order ID.
-- Existing admin endpoints: `GET /api/orders`, `PUT /api/orders/:id`, `GET /api/users`, and `GET /api/visits`; these currently use a shared `ADMIN_PIN`.
+- Admin authentication: the owner can bootstrap/recover access with `ADMIN_PIN`; managers and staff sign in with individual usernames and passwords. Admin sessions are opaque, expire after eight hours, and are revoked when the linked staff account is disabled or its password/role changes.
 - Existing admin UI: `admin.html` + `admin.js`. Invoice action currently opens a printable browser document; it is not a persisted PDF invoice.
 - Manual orders currently use `POST /api/orders` with source `manual`.
 
@@ -67,7 +67,7 @@ The migration should create these tables with foreign keys enabled:
 
 ## Current status
 
-Schema, migration tooling, runtime adapter, and regression tests are implemented. Orders are stored in normalized order/customer/item tables while retaining the original JSON payload; status transitions are written to `order_status_history` and corresponding audit events to `audit_logs`. Users, visits, carts and wishlist records are preserved losslessly in `legacy_records`. The backend supports opt-in SQLite with JSON as the default fallback and startup safeguards. Production database activation, staff roles, persistent PDF invoice records, hosting Node/disk verification, and deployment remain pending. No production database file, production data or live service has been changed.
+Schema, migration tooling, runtime adapter, and regression tests are implemented. Orders are stored in normalized order/customer/item tables while retaining the original JSON payload; status transitions are written to `order_status_history` and corresponding audit events to `audit_logs`. Users, visits, carts and wishlist records are preserved losslessly in `legacy_records`. The backend supports opt-in SQLite with JSON as the default fallback and startup safeguards. Individual staff authentication and server-enforced owner/manager/staff permissions are implemented in this draft branch. Persistent PDF invoice records are implemented. Production database activation, hosting Node/disk verification, deployment and live account provisioning remain pending. No production database file, production data, staff account or live service has been changed.
 
 ## Persistent invoice delivery
 
@@ -93,3 +93,34 @@ The PDF uses a clean black/white layout and the existing magenta accent. It does
 5. Test an existing non-production order, then verify create, repeat-create (same invoice number), listing, authenticated download, unauthorized 401, and restart persistence.
 6. Do not turn on SQLite or move existing production records as part of invoice activation. Database cutover remains a separate, explicitly approved operation.
 
+
+
+## Individual admin accounts and permissions
+
+The admin service now supports three roles. The owner continues to use the existing server-side `ADMIN_PIN` as the bootstrap/recovery login. Managers and staff have separate username/password accounts.
+
+- `POST /api/admin/login`: owner PIN login when `pin` is supplied, or staff login using `username` and `password`.
+- `GET /api/admin/session`: validates the bearer session and returns the signed-in role.
+- `POST /api/admin/logout`: revokes the current session.
+- `GET /api/admin/staff`, `POST /api/admin/staff`, and `PUT /api/admin/staff/:id`: owner-only staff account list, creation and update/deactivation.
+- Passwords are hashed with Node.js scrypt (random per-password salt); the API never returns password hashes. New staff passwords must be 12-256 characters.
+- Staff accounts are stored in the SQLite `staff_accounts` table when SQLite runtime mode is active. JSON and Supabase-backed deployments use `STAFF_ACCOUNTS_FILE` (default `data/staff-accounts.json`) with restrictive file permissions. Keep this file on private durable storage, back it up securely, and never commit it.
+- Staff sessions are linked to account ID, role and current password hash. Disabling an account or changing its role/password invalidates its existing sessions on the next request.
+
+Role permissions are enforced by backend route guards, not just by hiding dashboard controls:
+
+| Capability | Owner | Manager | Staff |
+|---|---:|---:|---:|
+| View and process orders | Yes | Yes | Yes |
+| Create manual orders | Yes | Yes | Yes |
+| Update order status and tracking | Yes | Yes | Yes |
+| Edit internal order notes | Yes | Yes | No |
+| View/download/create invoices | Yes | Yes | No |
+| View customer account records | Yes | No | No |
+| View website visit analytics | Yes | No | No |
+| Create/deactivate staff accounts | Yes | No | No |
+| Manage sensitive settings | Owner-only | No | No |
+
+Staff order responses omit customer email, location links and internal order notes. Name, phone and delivery details remain visible because they are needed to process and fulfil orders. Manager access to order and invoice records is broader than staff access. There is no public staff self-registration endpoint; owner provisioning is required.
+
+For non-SQLite deployments, set `STAFF_ACCOUNTS_FILE` to a path on a private persistent volume. The default local `data/` path is not sufficient on hosts with ephemeral filesystems. Before live use, verify backups, TLS, server-side secrets, session expiry, role restrictions, staff account creation/deactivation, password rotation, unauthorized 401/403 responses and restart persistence in a non-production environment. Owner PIN rotation remains a separate hosting-secret change. This draft does not create live accounts or deploy changes.
