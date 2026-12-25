@@ -1722,7 +1722,15 @@ http
 
     if (request.method === "GET" && url.pathname === "/api/orders") {
       if (!requireAdminRole(request, ["owner", "manager", "staff"], response, origin)) return;
-      sendJson(response, 200, { ok: true, orders }, origin);
+      const session = getAdminSession(request);
+      const visibleOrders = session.role === "staff" ? orders.map((order) => {
+        const customer = { ...(order.customer || {}) };
+        delete customer.email;
+        delete customer.locationLink;
+        const { notes, ...safeOrder } = order;
+        return { ...safeOrder, customer };
+      }) : orders;
+      sendJson(response, 200, { ok: true, orders: visibleOrders }, origin);
       return;
     }
 
@@ -1787,6 +1795,9 @@ http
           ? new Set(["status", "tracking", "notes", "activityText"])
           : new Set(["status", "tracking", "activityText"]);
         const payload = allowedFields ? Object.fromEntries(Object.entries(requested).filter(([key]) => allowedFields.has(key))) : requested;
+        if (payload.status && !["New Order", "Checkout Started", "Pending", "Confirmed", "Packed", "Dispatched", "Delivered", "Cancelled"].includes(payload.status)) {
+          throw new Error("Unsupported order status.");
+        }
         const index = orders.findIndex((order) => order.id === id);
         if (index < 0) throw new Error("Order not found.");
         const activity = [...(orders[index].activity || []), { at: new Date().toISOString(), text: payload.activityText || "Order updated", actor: actor.username }];
