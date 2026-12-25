@@ -53,6 +53,9 @@ test("migration backs up JSON, imports order/customer/items, and can run twice",
     assert.equal(order.source,"manual");
     assert.equal(db.prepare("SELECT COUNT(*) AS n FROM customers").get().n,1);
     assert.equal(db.prepare("SELECT COUNT(*) AS n FROM order_items WHERE order_id=?").get("CHLK-TEST-001").n,1);
+    for (const source of ["users", "visits", "carts", "wishlist"]) {
+      assert.equal(db.prepare("SELECT COUNT(*) AS n FROM legacy_records WHERE source=?").get(source).n,1);
+    }
     const payload = JSON.parse(order.payload_json);
     assert.equal(payload.customer.phone,"+94770000000");
     db.close();
@@ -62,6 +65,7 @@ test("migration backs up JSON, imports order/customer/items, and can run twice",
     assert.equal(verify.prepare("SELECT COUNT(*) AS n FROM orders").get().n,1);
     assert.equal(verify.prepare("SELECT COUNT(*) AS n FROM order_items").get().n,1);
     assert.equal(verify.prepare("SELECT COUNT(*) AS n FROM order_status_history WHERE actor='migration'").get().n,1);
+    assert.equal(verify.prepare("SELECT COUNT(*) AS n FROM legacy_records").get().n,4);
     verify.close();
   } finally { await rm(f.root,{recursive:true,force:true}); }
 });
