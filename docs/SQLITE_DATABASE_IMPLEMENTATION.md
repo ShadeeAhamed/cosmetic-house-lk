@@ -32,7 +32,8 @@ The migration should create these tables with foreign keys enabled:
 ## Safety and migration requirements
 
 - Preserve existing JSON files as immutable backups before import.
-- Import JSON records in a single transaction and make imports idempotent.
+- Import products and orders into their normalized tables, and preserve users, visits, carts and wishlist rows in `legacy_records`, all in a single transaction.
+- Make imports idempotent and test the row counts for every source before any runtime cutover.
 - Keep current Shopify webhook HMAC verification and event-id idempotency.
 - Keep existing customer sessions and checkout behaviour working during the staged rollout.
 - Keep totals calculated and validated by the server.
@@ -57,4 +58,4 @@ The migration should create these tables with foreign keys enabled:
 
 ## Current status
 
-Planning/documentation only. No database file, production data or live service has been changed.
+Schema and migration tooling are implemented and covered by local regression tests. The migration now preserves the JSON-backed users, visits, carts and wishlist as lossless snapshots instead of merely reporting their counts. Runtime persistence is still JSON/Supabase; no production database file, production data or live service has been changed.
