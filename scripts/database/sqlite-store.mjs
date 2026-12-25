@@ -185,15 +185,6 @@ export class SQLiteStore {
         const items = Array.isArray(order.items) ? order.items : [];
         const existingOrder = findExistingOrder.get(id);
         const nextStatus = text(order.status || "New Order", 60);
-        if (!existingOrder || existingOrder.status !== nextStatus) {
-          const activity = Array.isArray(order.activity) ? order.activity : [];
-          const latestActivity = activity.at(-1);
-          const actor = text(order.updatedBy || order.actor || "system", 120);
-          const note = text(latestActivity?.text || (existingOrder ? "Order status updated" : "Order created"), 300);
-          insertStatusHistory.run(id, existingOrder?.status || "", nextStatus, actor, note, now);
-          insertAuditLog.run(actor, existingOrder ? "order.status_changed" : "order.created", "order", id,
-            existingOrder ? `${existingOrder.status} -> ${nextStatus}` : `Created with status ${nextStatus}`, now);
-        }
         const subtotal = Math.max(0, Number(order.subtotal ?? items.reduce((sum, item) => sum + Number(item.price || 0) * Number(item.quantity || 1), 0)));
         const delivery = Math.max(0, Number(order.delivery || 0));
         const discount = Math.max(0, Number(order.discount || 0));
@@ -204,6 +195,15 @@ export class SQLiteStore {
           text(order.paymentStatus || "Pending", 40), text(order.paymentMethod || order.payment, 80),
           subtotal, delivery, discount, total, text(order.tracking, 180), text(order.notes, 500),
           json(order), timestamp(order.createdAt || now), now);
+        if (!existingOrder || existingOrder.status !== nextStatus) {
+          const activity = Array.isArray(order.activity) ? order.activity : [];
+          const latestActivity = activity.at(-1);
+          const actor = text(order.updatedBy || order.actor || "system", 120);
+          const note = text(latestActivity?.text || (existingOrder ? "Order status updated" : "Order created"), 300);
+          insertStatusHistory.run(id, existingOrder?.status || "", nextStatus, actor, note, now);
+          insertAuditLog.run(actor, existingOrder ? "order.status_changed" : "order.created", "order", id,
+            existingOrder ? `${existingOrder.status} -> ${nextStatus}` : `Created with status ${nextStatus}`, now);
+        }
         deleteItems.run(id);
         for (const item of items) {
           const quantity = Math.max(1, Math.min(20, Math.floor(Number(item.quantity || 1))));
