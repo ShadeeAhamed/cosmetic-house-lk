@@ -308,10 +308,6 @@ async function loadInvoices() {
       console.warn("Supabase invoice load failed:", error.message);
     }
   }
-  if (sqliteStore) {
-    invoices = sqliteStore.listInvoices();
-    return;
-  }
   invoices = await readJson(invoicesFile, []);
   if (!Array.isArray(invoices)) invoices = [];
 }
@@ -332,12 +328,6 @@ async function saveInvoiceRecord(invoice) {
     const row = Array.isArray(rows) ? rows[0] : null;
     if (!row) throw new Error("Invoice record was not returned by Supabase.");
     return { ...invoice, id: String(row.id) };
-  }
-  if (sqliteStore) {
-    sqliteStore.saveInvoice(invoice);
-    const saved = sqliteStore.listInvoices().find((item) => item.invoiceNumber === invoice.invoiceNumber);
-    if (!saved) throw new Error("Invoice record could not be read after saving.");
-    return saved;
   }
   await mkdir(invoicesFile.split("/").slice(0, -1).join("/") || ".", { recursive: true });
   if (invoices.some((item) => item.invoiceNumber === invoice.invoiceNumber)) {
@@ -608,6 +598,7 @@ async function loadData() {
       }
     }
     sqliteStore = candidateStore;
+    await loadInvoices();
     if (rawCatalog.length) {
       sqliteStore.saveCollection("products", catalog);
     } else {
