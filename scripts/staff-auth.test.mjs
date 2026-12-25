@@ -27,7 +27,7 @@ test("hashes passwords with unique salts and verifies without storing plaintext"
   assert.equal(await verifyStaffPassword(password, first), true);
   assert.equal(await verifyStaffPassword("wrong-password", first), false);
   assert.equal(await verifyStaffPassword(password, "plaintext"), false);
-  assert.throws(() => hashStaffPassword("short"));
+  await assert.rejects(hashStaffPassword("short"), /Password must be between 12 and 256 characters/);
 });
 
 test("enforces a distinct least-privilege role matrix", () => {
