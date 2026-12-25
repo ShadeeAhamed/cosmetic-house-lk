@@ -95,3 +95,35 @@ test("store refuses unknown collections and non-array writes", async () => {
     await rm(f.root,{recursive:true,force:true});
   }
 });
+
+test("SQLite store persists invoice records linked to an existing order", async () => {
+  const f = await fixture();
+  try {
+    const order = {id:"CHLK-INVOICE-001",source:"manual",status:"Confirmed",
+      items:[{name:"Serum",price:2500,quantity:1}],subtotal:2500,delivery:450,discount:0,total:2950};
+    f.store.saveCollection("orders",[order]);
+    const invoice = {orderId:order.id,invoiceNumber:"CHLK-20261225-ABC123",
+      fileName:"invoice_ABC123.pdf",generatedAt:"2026-12-25T10:00:00.000Z",updatedAt:"2026-12-25T10:00:00.000Z"};
+    f.store.saveInvoice(invoice);
+    const saved=f.store.listInvoices();
+    assert.equal(saved.length,1);
+    assert.equal(saved[0].orderId,order.id);
+    assert.equal(saved[0].invoiceNumber,invoice.invoiceNumber);
+    assert.equal(f.store.getInvoice("1").fileName,invoice.fileName);
+    assert.throws(()=>f.store.saveInvoice({...invoice,invoiceNumber:"CHLK-20261225-ABC123"}),/UNIQUE/);
+  } finally {
+    f.store.close();
+    await rm(f.root,{recursive:true,force:true});
+  }
+});
+
+test("SQLite store rejects invoice references to missing orders", async () => {
+  const f=await fixture();
+  try {
+    assert.throws(()=>f.store.saveInvoice({orderId:"missing",invoiceNumber:"CHLK-MISSING",
+      fileName:"missing.pdf",generatedAt:new Date().toISOString(),updatedAt:new Date().toISOString()}));
+  } finally {
+    f.store.close();
+    await rm(f.root,{recursive:true,force:true});
+  }
+});
