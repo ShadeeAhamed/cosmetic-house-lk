@@ -329,6 +329,12 @@ async function saveInvoiceRecord(invoice) {
     if (!row) throw new Error("Invoice record was not returned by Supabase.");
     return { ...invoice, id: String(row.id) };
   }
+  if (sqliteStore) {
+    sqliteStore.saveInvoice(invoice);
+    const saved = sqliteStore.listInvoices().find((item) => item.invoiceNumber === invoice.invoiceNumber);
+    if (!saved) throw new Error("Invoice record could not be read after saving.");
+    return saved;
+  }
   await mkdir(invoicesFile.split("/").slice(0, -1).join("/") || ".", { recursive: true });
   if (invoices.some((item) => item.invoiceNumber === invoice.invoiceNumber)) {
     throw new Error("An invoice with this number already exists.");
@@ -598,14 +604,13 @@ async function loadData() {
       }
     }
     sqliteStore = candidateStore;
-    await loadInvoices();
+    invoices = candidateStore.listInvoices();
     if (rawCatalog.length) {
       sqliteStore.saveCollection("products", catalog);
     } else {
       catalog = sqliteStore.loadCollection("products").filter((product) => product.name && product.price).map(sanitizeProduct);
     }
     orders = sqliteStore.loadCollection("orders");
-    invoices = sqliteStore.listInvoices();
     users = sqliteStore.loadCollection("users");
     visits = sqliteStore.loadCollection("visits");
     carts = sqliteStore.loadCollection("carts");
