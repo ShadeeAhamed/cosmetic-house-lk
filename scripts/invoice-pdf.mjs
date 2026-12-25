@@ -86,6 +86,11 @@ export class InvoiceFileStore {
     await writeFile(target,buffer,{flag:"wx",mode:0o600});
     return name;
   }
+  async readFileName(fileName) {
+    const match=String(fileName||"").match(/^([A-Za-z0-9_-]{8,80})\\.pdf$/);
+    if(!match) throw new Error("Invalid stored invoice filename.");
+    return this.read(match[1]);
+  }
   async read(invoiceId) {
     const name=this.filename(invoiceId);
     return readFile(resolve(this.directory,name));
