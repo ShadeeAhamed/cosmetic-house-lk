@@ -261,13 +261,78 @@ async function updateOrder(id) {
 function printInvoice(id) {
   const order = state.orders.find((item) => item.id === id);
   if (!order) return;
-  const rows = (order.items || []).map((item) => `<tr><td>${escapeHtml(item.name)}</td><td>${Number(item.quantity || 1)}</td><td>${money(item.price)}</td></tr>`).join("");
-  const html = `<h1>Cosmetic House LK Invoice</h1><p>Order: ${escapeHtml(order.id)}</p><p>Customer: ${escapeHtml(order.customer?.name || "")}</p><table>${rows}</table><h2>Total: ${money(order.total)}</h2>`;
+  const customer = order.customer || {};
+  const items = Array.isArray(order.items) ? order.items : [];
+  const rows = items.map((item) => {
+    const quantity = Math.max(1, Number(item.quantity || 1));
+    const unitPrice = Math.max(0, Number(item.price || 0));
+    return `<tr><td>${escapeHtml(item.name || "Product")}</td><td class="number">${quantity}</td><td class="number">${money(unitPrice)}</td><td class="number">${money(quantity * unitPrice)}</td></tr>`;
+  }).join("");
+  const subtotal = Number(order.subtotal ?? items.reduce((sum, item) => sum + Math.max(0, Number(item.price || 0)) * Math.max(1, Number(item.quantity || 1)), 0));
+  const delivery = Math.max(0, Number(order.delivery || 0));
+  const discount = Math.max(0, Number(order.discount || 0));
+  const total = Math.max(0, Number(order.total ?? subtotal + delivery - discount));
+  const invoiceDate = order.createdAt && !Number.isNaN(new Date(order.createdAt).getTime())
+    ? new Date(order.createdAt).toLocaleDateString("en-LK", { year: "numeric", month: "short", day: "numeric" })
+    : new Date().toLocaleDateString("en-LK", { year: "numeric", month: "short", day: "numeric" });
   const win = window.open("", "_blank");
-  if (!win) return;
+  if (!win) {
+    alert("Please allow pop-ups for this admin page to prepare the invoice.");
+    return;
+  }
+  const html = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Invoice ${escapeHtml(order.id)} | Cosmetic House LK</title>
+<style>
+:root{color-scheme:light;font-family:Arial,Helvetica,sans-serif;color:#111}
+*{box-sizing:border-box}body{margin:0;padding:32px;background:#f4f3f4}
+.toolbar{max-width:820px;margin:0 auto 16px;display:flex;justify-content:flex-end;gap:8px}
+button{border:0;border-radius:999px;padding:11px 18px;background:#080808;color:#fff;font-weight:700;cursor:pointer}
+button.secondary{background:#ff1493}
+.sheet{max-width:820px;margin:auto;padding:48px;background:#fff;border:1px solid #e8e4e7;box-shadow:0 18px 50px rgba(0,0,0,.08)}
+.brand{font-size:26px;font-weight:850;letter-spacing:-1px}.brand span{color:#ff1493}
+.kicker{margin:6px 0 0;color:#6d6670;font-size:11px;letter-spacing:2px;text-transform:uppercase}
+.rule{height:3px;margin:24px 0;background:#ff1493}
+.heading{display:flex;justify-content:space-between;gap:24px;align-items:flex-start}
+h1{margin:0;font-size:32px;letter-spacing:-1px}.muted{color:#6d6670}
+.meta{text-align:right;line-height:1.7;font-size:13px}
+.details{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin:34px 0}
+.details h2{margin:0 0 8px;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:#8f0b62}
+.details p{margin:4px 0;line-height:1.5;font-size:14px}
+[contenteditable=true]{outline:1px dashed transparent;border-radius:3px}
+[contenteditable=true]:focus{outline-color:#ff1493;background:#fff6fa}
+table{width:100%;border-collapse:collapse;margin-top:18px;font-size:13px}
+th{text-align:left;padding:12px 8px;background:#080808;color:#fff;font-size:11px;letter-spacing:.6px}
+td{padding:14px 8px;border-bottom:1px solid #eee}
+.number{text-align:right;white-space:nowrap}
+.totals{width:min(100%,330px);margin:22px 0 0 auto}
+.total-row{display:flex;justify-content:space-between;padding:7px 0;font-size:13px}
+.grand{margin-top:8px;padding:14px 0;border-top:2px solid #ff1493;font-size:19px;font-weight:800}
+.note{margin-top:38px;padding-top:18px;border-top:1px solid #eee;color:#6d6670;font-size:12px;line-height:1.6}
+@media(max-width:600px){body{padding:10px}.sheet{padding:22px}.heading{flex-direction:column}.meta{text-align:left}.details{grid-template-columns:1fr}}
+@media print{body{padding:0;background:#fff}.toolbar{display:none}.sheet{max-width:none;margin:0;padding:24px;border:0;box-shadow:none}button{display:none}}
+</style>
+</head>
+<body>
+<div class="toolbar"><button class="secondary" onclick="window.print()">Print / Save as PDF</button></div>
+<main class="sheet">
+<header><div class="brand">COSMETIC HOUSE<span>.</span></div><p class="kicker">Beauty, thoughtfully selected</p></header>
+<div class="rule"></div>
+<section class="heading"><div><p class="kicker">Customer invoice</p><h1>INVOICE</h1></div><div class="meta"><strong>Invoice / Order</strong><br><span contenteditable="true">${escapeHtml(order.id)}</span><br><strong>Date</strong><br><span contenteditable="true">${escapeHtml(invoiceDate)}</span></div></section>
+<section class="details">
+<div><h2>Bill to</h2><p contenteditable="true"><strong>${escapeHtml(customer.name || "Customer")}</strong></p><p contenteditable="true">${escapeHtml(customer.phone || "")}</p><p contenteditable="true">${escapeHtml(customer.email || "")}</p><p contenteditable="true">${escapeHtml(customer.address || "")}${customer.city ? `, ${escapeHtml(customer.city)}` : ""}</p></div>
+<div><h2>Payment details</h2><p>Method: <span contenteditable="true">${escapeHtml(order.paymentMethod || order.payment || "To be confirmed")}</span></p><p>Status: <span contenteditable="true">${escapeHtml(order.paymentStatus || "Pending")}</span></p><p>Order status: <span contenteditable="true">${escapeHtml(order.status || "New Order")}</span></p></div>
+</section>
+<table><thead><tr><th>Product</th><th class="number">Qty</th><th class="number">Unit price</th><th class="number">Amount</th></tr></thead><tbody>${rows || '<tr><td colspan="4">No item details recorded.</td></tr>'}</tbody></table>
+<section class="totals"><div class="total-row"><span>Subtotal</span><strong>${money(subtotal)}</strong></div><div class="total-row"><span>Delivery</span><strong>${money(delivery)}</strong></div><div class="total-row"><span>Discount</span><strong>− ${money(discount)}</strong></div><div class="total-row grand"><span>Total</span><strong>${money(total)}</strong></div></section>
+<footer class="note"><p contenteditable="true">Thank you for shopping with Cosmetic House LK. Please contact us if you need assistance with your order.</p><p>cosmetichouse.com.lk</p></footer>
+</main>
+</body></html>`;
+  win.document.open();
   win.document.write(html);
   win.document.close();
-  win.print();
 }
 
 document.querySelector("[data-admin-login]").addEventListener("submit", (event) => {
