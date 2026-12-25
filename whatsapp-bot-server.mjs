@@ -1543,6 +1543,8 @@ http
         } catch (auditError) {
           console.warn("Invoice audit entry could not be recorded:", auditError.message);
         }
+        // Metadata is committed. Preserve the PDF even if response handling fails.
+        fileName = "";
         sendJson(response, 201, { ok: true, invoice: publicInvoice(saved) }, origin);
       } catch (error) {
         if (fileName) {
