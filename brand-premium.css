@@ -1,0 +1,254 @@
+/* Cosmetic House LK — premium brand layer
+   Official palette: black, white and the exact logo pink accent.
+   Loaded after styles.css; existing layout and commerce behaviour are preserved. */
+:root {
+  --ink: #080808;
+  --muted: #666168;
+  --paper: #ffffff;
+  --panel: #ffffff;
+  --line: rgba(8, 8, 8, 0.12);
+  --rose: #ff1493;
+  --pink: #ff1493;
+  --rose-soft: #ffe3f1;
+  --plum: #8f0b62;
+  --smoke: #f5f3f5;
+  --silver: #d8d5d8;
+  --champagne: #ff1493;
+  --shadow: 0 22px 60px rgba(8, 8, 8, 0.09);
+  --hero-overlay: linear-gradient(105deg, rgba(255,255,255,.98), rgba(255,255,255,.78));
+}
+[data-theme="dark"] {
+  --ink: #ffffff;
+  --muted: #bdb8bf;
+  --paper: #080808;
+  --panel: #121212;
+  --line: rgba(255,255,255,.14);
+  --rose: #ff1493;
+  --pink: #ff1493;
+  --rose-soft: #391027;
+  --plum: #ff8bc8;
+  --smoke: #171417;
+  --silver: #777177;
+  --champagne: #ff1493;
+  --shadow: 0 24px 64px rgba(0,0,0,.42);
+  --hero-overlay: linear-gradient(105deg, rgba(8,8,8,.98), rgba(8,8,8,.76));
+}
+body {
+  background: var(--paper);
+  letter-spacing: .005em;
+}
+.site-header {
+  border-bottom-color: var(--line);
+  box-shadow: 0 5px 24px rgba(0,0,0,.035);
+}
+.brand img {
+  border-radius: 0;
+  object-fit: contain;
+  box-shadow: none;
+}
+.brand strong {
+  letter-spacing: -.035em;
+}
+.main-nav a {
+  transition: color .18s ease;
+}
+.main-nav a:hover,
+.mega-menu a:hover {
+  color: var(--rose);
+}
+.hero {
+  background: var(--paper);
+}
+.hero-panel {
+  border-radius: 1.35rem;
+  box-shadow: var(--shadow);
+}
+.hero-panel,
+.koko-promo-card {
+  border-color: rgba(255,20,147,.24);
+}
+.eyebrow {
+  letter-spacing: .13em;
+}
+h1, h2, h3 {
+  letter-spacing: -.045em;
+}
+.button {
+  border-radius: 999px;
+  transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
+}
+.button:hover {
+  transform: translateY(-1px);
+}
+.button.primary {
+  color: #fff;
+  background: #080808;
+  box-shadow: 0 10px 24px rgba(8,8,8,.16);
+}
+.button.primary:hover {
+  background: var(--rose);
+  box-shadow: 0 12px 28px rgba(255,20,147,.22);
+}
+.button.secondary,
+.icon-pill,
+.theme-toggle,
+.login-button {
+  border-color: var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+}
+.cart-pill {
+  color: #fff;
+  background: #080808;
+  border: 1px solid #080808;
+}
+.cart-pill strong {
+  color: #080808;
+  background: #fff;
+}
+[data-theme="dark"] .cart-pill {
+  color: #080808;
+  background: #fff;
+}
+[data-theme="dark"] .cart-pill strong {
+  color: #fff;
+  background: var(--rose);
+}
+.product-card,
+.product-item,
+.product-tile,
+.editorial-panel,
+.koko-promo-card,
+.social-style-grid article {
+  border-color: var(--line);
+  box-shadow: 0 12px 36px rgba(8,8,8,.055);
+}
+.product-card,
+.product-item,
+.product-tile {
+  border-radius: 1rem;
+  overflow: hidden;
+}
+.product-card:hover,
+.product-item:hover,
+.product-tile:hover {
+  border-color: rgba(255,20,147,.42);
+  box-shadow: 0 18px 42px rgba(8,8,8,.10);
+}
+.product-card button,
+.product-card .button,
+.product-item button {
+  border-radius: 999px;
+}
+.koko-promo-section {
+  border-color: var(--line);
+}
+.koko-promo-card {
+  border-radius: 1.2rem;
+  background: var(--panel);
+}
+.feature-tabs span {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+.feature-tabs span:first-child {
+  color: var(--rose);
+  border-color: rgba(255,20,147,.32);
+}
+input, select, textarea {
+  border-color: var(--line);
+}
+:focus-visible {
+  outline: 2px solid var(--rose);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+
+
+/* Seasonal campaign: editorial announcement, never a discount claim. */
+.seasonal-campaign {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  width: min(100% - 2rem, 1280px);
+  margin: 1.25rem auto 0;
+  padding: clamp(1.15rem, 3vw, 1.8rem) clamp(1.2rem, 4vw, 2.4rem);
+  color: #fff;
+  background: #080808;
+  border: 1px solid rgba(255,20,147,.38);
+  border-radius: 1.1rem;
+  box-shadow: 0 14px 38px rgba(8,8,8,.10);
+}
+.seasonal-campaign-copy { display: grid; gap: .32rem; }
+.seasonal-kicker, .delivery-promise-label {
+  color: #ff8bc8;
+  font-size: .68rem;
+  font-weight: 800;
+  letter-spacing: .16em;
+}
+.seasonal-message {
+  margin: 0;
+  color: #fff;
+  font-size: clamp(1.1rem, 2.4vw, 1.65rem);
+  font-weight: 750;
+  letter-spacing: -.035em;
+}
+.seasonal-submessage { color: rgba(255,255,255,.76); font-size: .9rem; }
+.seasonal-link {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: .55rem;
+  padding: .75rem 1.05rem;
+  border: 1px solid rgba(255,255,255,.45);
+  border-radius: 999px;
+  color: #fff;
+  font-size: .86rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+.seasonal-link:hover { border-color: #ff1493; color: #ff8bc8; }
+.footer-delivery-promise {
+  display: grid;
+  gap: .35rem;
+  max-width: 26rem;
+  margin: 0 0 1.1rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid rgba(255,20,147,.35);
+  border-radius: .9rem;
+  background: var(--panel);
+}
+.footer-delivery-promise strong { color: var(--ink); font-size: 1rem; }
+.footer-delivery-promise > span:last-child { color: var(--muted); font-size: .86rem; }
+@media (max-width: 640px) {
+  .seasonal-campaign { align-items: flex-start; flex-direction: column; gap: .9rem; margin-top: .75rem; }
+  .seasonal-link { padding: .65rem .9rem; }
+}
+
+/* Editorial image-led beauty edits: composed layouts, consistent crops and restrained motion. */
+.editorial-beauty-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); align-items:stretch; gap:clamp(.85rem,2vw,1.35rem); }
+.editorial-beauty-card { display:flex; min-width:0; flex-direction:column; overflow:hidden; border:1px solid var(--line); border-radius:1.1rem; color:var(--ink); background:var(--panel); box-shadow:0 16px 42px rgba(8,8,8,.07); transition:transform .28s ease,box-shadow .28s ease,border-color .28s ease; }
+.editorial-beauty-card:hover { transform:translateY(-4px); border-color:rgba(255,20,147,.4); box-shadow:0 22px 54px rgba(8,8,8,.12); }
+.editorial-beauty-image { position:relative; display:grid; min-height:15rem; aspect-ratio:5/4; place-items:center; overflow:hidden; padding:1.2rem; background:radial-gradient(circle at 78% 18%,rgba(255,20,147,.14),transparent 40%),linear-gradient(145deg,#f8f5f6,#eee9ed); }
+.editorial-beauty-card-lip .editorial-beauty-image { background:radial-gradient(circle at 75% 20%,rgba(255,20,147,.18),transparent 42%),linear-gradient(145deg,#fbf2f6,#eee2e8); }
+.editorial-beauty-card-hair .editorial-beauty-image { background:radial-gradient(circle at 75% 20%,rgba(183,153,122,.2),transparent 42%),linear-gradient(145deg,#f5f1ec,#e8e0d8); }
+.editorial-beauty-image img { width:100%; height:100%; max-height:18rem; object-fit:contain; filter:drop-shadow(0 18px 18px rgba(0,0,0,.12)); transition:transform .5s cubic-bezier(.2,.7,.2,1); }
+.editorial-beauty-card:hover .editorial-beauty-image img { transform:scale(1.055); }
+.editorial-image-kicker { position:absolute; right:.8rem; bottom:.8rem; left:.8rem; width:fit-content; max-width:calc(100% - 1.6rem); padding:.4rem .62rem; border:1px solid rgba(8,8,8,.1); border-radius:999px; color:#171116; background:rgba(255,255,255,.82); font-size:.62rem; font-weight:850; letter-spacing:.12em; backdrop-filter:blur(12px); }
+.editorial-beauty-copy { display:flex; flex:1; flex-direction:column; align-items:flex-start; gap:.55rem; padding:1.1rem 1.15rem 1.25rem; }
+.editorial-beauty-copy>span { color:var(--rose); font-size:.68rem; font-weight:850; letter-spacing:.12em; }
+.editorial-beauty-copy strong { font-size:clamp(1.1rem,1.6vw,1.42rem); line-height:1.15; letter-spacing:-.035em; }
+.editorial-beauty-copy p { margin:0; color:var(--muted); font-size:.9rem; line-height:1.55; }
+.editorial-beauty-copy em { display:inline-flex; align-items:center; gap:.5rem; margin-top:auto; padding-top:.45rem; color:var(--ink); font-size:.84rem; font-style:normal; font-weight:850; }
+.editorial-beauty-copy em span { color:var(--rose); }
+@media(max-width:900px) { .editorial-beauty-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .editorial-beauty-card:last-child { grid-column:1/-1; } .editorial-beauty-card:last-child .editorial-beauty-image { aspect-ratio:16/7; } }
+@media(max-width:640px) { .editorial-beauty-grid { grid-template-columns:minmax(0,1fr); gap:.9rem; } .editorial-beauty-card:last-child { grid-column:auto; } .editorial-beauty-card:last-child .editorial-beauty-image { aspect-ratio:5/4; } .editorial-beauty-image { min-height:13rem; aspect-ratio:16/10; } .editorial-beauty-copy { padding:.95rem 1rem 1.1rem; } }
+@media(prefers-reduced-motion:reduce) { .editorial-beauty-card,.editorial-beauty-image img { transition:none!important; } .editorial-beauty-card:hover { transform:none; } }

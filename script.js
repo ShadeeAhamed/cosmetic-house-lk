@@ -1,4 +1,6 @@
-const deliveryCharge = 450;
+const standardDeliveryCharge = 450;
+const freeDeliveryThreshold = 20000;
+const deliveryFeeFor = (subtotal) => subtotal > freeDeliveryThreshold ? 0 : standardDeliveryCharge;
 const whatsappNumber = "94762245570";
 const paymentApiBase = (window.COSMETIC_HOUSE_PAYMENT_API || "").replace(/\/$/, "");
 const orderApiBase = paymentApiBase;
@@ -475,6 +477,7 @@ const quickViewDialog = document.querySelector("[data-quick-view-dialog]");
 const quickViewContent = document.querySelector("[data-quick-view-content]");
 let cameraStream = null;
 let capturedImageName = "";
+let shopifyCheckoutUnavailable = false;
 const paymentGateway = {
   checked: false,
   ready: false,
@@ -517,18 +520,12 @@ function kokoInstallmentValue(price) {
   return Math.ceil(numericPrice / 3);
 }
 
-function kokoMarkup(price, compact = false, context = "product") {
-  const installment = kokoInstallmentValue(price);
-  const label = compact
-    ? `3 x ${money(installment)}`
-    : context === "cart"
-      ? `Or pay: 3 x ${money(installment)} with KOKO`
-      : `Pay in 3 Interest-Free Installments with KOKO - 3 x ${money(installment)}`;
-
+function kokoMarkup(_price, compact = false, context = "product") {
+  // Do not display an installment amount until the official KOKO merchant checkout is active.
   return `
-    <div class="koko-installment${compact ? " compact" : ""}${context === "cart" ? " cart" : ""}">
+    <div class="koko-installment koko-coming-soon${compact ? " compact" : ""}${context === "cart" ? " cart" : ""}" aria-label="KOKO payments coming soon">
       <img class="koko-logo-img" src="assets/brand/koko-logo.svg" alt="KOKO" loading="lazy" decoding="async" />
-      <span>${label}</span>
+      <span>KOKO payments coming soon</span>
     </div>
   `;
 }
@@ -753,34 +750,20 @@ function filteredProducts() {
   return filtered.sort((a, b) => {
     if (state.sort === "price-low") return a.price - b.price;
     if (state.sort === "price-high") return b.price - a.price;
-    if (state.sort === "rating") return Number(productRating(b).rating) - Number(productRating(a).rating);
     return products.indexOf(a) - products.indexOf(b);
   });
 }
 
-function productRating(product) {
-  const seed = product.slug.split("").reduce((sum, char) => sum + char.charCodeAt(0), 0) + product.price;
-  const popularBoost = /ordinary|cerave|beauty of joseon|anua|cosrx|rhode|skin1004|laneige|medicube/i.test(`${product.brand} ${product.name}`) ? 28 : 0;
-  return {
-    rating: seed % 11 === 0 ? "4.6" : seed % 5 === 0 ? "4.7" : seed % 3 === 0 ? "4.8" : "4.9",
-    count: 12 + popularBoost + (seed % 96),
-  };
-}
-
 function productTag(product) {
-  const text = productText(product);
-  if (product.category === "Best Moving") return "Hot Selling";
-  if (/tiktok|viral|rhode|anua|beauty of joseon|cosrx|skin1004/.test(text)) return "Trending";
-  if (product.price > 9000) return "Luxury Pick";
-  if (/sunscreen|spf/.test(text)) return "Daily Essential";
-  return "Customer Favorite";
+  // Use a real product category rather than invented popularity or endorsement labels.
+  return product.category === "Best Moving"
+    ? (product.type || "Beauty")
+    : (product.category || product.type || "Beauty");
 }
 
-function stockLabel(product) {
-  const seed = product.slug.length + product.name.length + product.price;
-  if (seed % 7 === 0) return "Limited Stock";
-  if (seed % 5 === 0) return "Fast Moving";
-  return "Available";
+function stockLabel() {
+  // Supplier availability is checked manually before payment is accepted.
+  return "Confirm availability";
 }
 
 function persistRecentlyViewed(product) {
@@ -837,7 +820,6 @@ function renderProducts() {
   productGrid.innerHTML = visibleItems
     .map((product) => {
       const index = products.indexOf(product);
-      const rating = productRating(product);
       return `
         <article class="product-card" data-product-index="${index}">
           <a class="product-open" href="${productPageUrl(product)}" aria-label="Open ${escapeHtml(product.name)}">
@@ -852,7 +834,6 @@ function renderProducts() {
               </button>
             </div>
             <a class="product-title" href="${productPageUrl(product)}">${escapeHtml(product.name)}</a>
-            <div class="rating-row" aria-label="${rating.rating} out of 5 stars"><span>5 stars</span><small>${rating.rating} (${rating.count})</small></div>
             <p>${escapeHtml(productDisplayNote(product))}</p>
             <div class="best-for-labels"><span>${escapeHtml(product.type)}</span><span>${escapeHtml(product.category)}</span></div>
             <div class="price-row">
@@ -899,62 +880,14 @@ function renderPhotoList() {
     .join("");
 }
 
-const defaultReviews = [
-  { name: "Nethmi", email: "nethmi@example.com", rating: "5", sample: true, text: "Helpful routine guidance and clear product explanations before checkout." },
-  { name: "Amaya", email: "amaya@example.com", rating: "5", sample: true, text: "Loved how simple the serum and sunscreen steps were explained." },
-  { name: "Dinuki", email: "dinuki@example.com", rating: "4", sample: true, text: "Friendly response and good help choosing a beginner routine." },
-  { name: "Hiruni", email: "hiruni@example.com", rating: "5", sample: true, text: "The product page made it easy to understand how to use each item." },
-  { name: "Kavindi", email: "kavindi@example.com", rating: "5", sample: true, text: "Nice skincare suggestions for oily skin without pushing too many products." },
-  { name: "Sashini", email: "sashini@example.com", rating: "4", sample: true, text: "Good service and useful advice for matching moisturizer with serum." },
-  { name: "Tharushi", email: "tharushi@example.com", rating: "5", sample: true, text: "Clean product photos and easy checkout flow." },
-  { name: "Imasha", email: "imasha@example.com", rating: "5", sample: true, text: "The routine guide helped me understand morning and night steps." },
-  { name: "Rashmi", email: "rashmi@example.com", rating: "4", sample: true, text: "Quick replies and practical beauty advice." },
-  { name: "Shanika", email: "shanika@example.com", rating: "5", sample: true, text: "Good explanation about patch testing and using actives slowly." },
-  { name: "Malki", email: "malki@example.com", rating: "5", sample: true, text: "Easy to browse by cleanser, sunscreen, and moisturizer categories." },
-  { name: "Ishara", email: "ishara@example.com", rating: "4", sample: true, text: "Helpful for comparing products before messaging to order." },
-  { name: "Nadeesha", email: "nadeesha@example.com", rating: "5", sample: true, text: "The Beauty AI routine answer felt clear and beginner friendly." },
-  { name: "Dilmi", email: "dilmi@example.com", rating: "5", sample: true, text: "Professional page and simple product descriptions." },
-  { name: "Piumi", email: "piumi@example.com", rating: "4", sample: true, text: "Good guidance, especially for sunscreen and moisturizer pairing." },
-  { name: "Hashini", email: "hashini@example.com", rating: "5", sample: true, text: "Loved the premium look and easy product opening pages." },
-  { name: "Sachini", email: "sachini@example.com", rating: "5", sample: true, text: "The cart recommendations make it easier to complete a routine." },
-  { name: "Anjali", email: "anjali@example.com", rating: "4", sample: true, text: "Clear pricing and product information before final confirmation." },
-  { name: "Minoli", email: "minoli@example.com", rating: "5", sample: true, text: "Helpful product benefits and how-to-use details." },
-  { name: "Ruwani", email: "ruwani@example.com", rating: "5", sample: true, text: "The website feels trustworthy and easy to scan." },
-  { name: "Fathima", email: "fathima@example.com", rating: "4", sample: true, text: "Good mix of skincare, haircare, and makeup categories." },
-  { name: "Ayesha", email: "ayesha@example.com", rating: "5", sample: true, text: "Nice support for choosing products by concern and budget." },
-  { name: "Nimasha", email: "nimasha@example.com", rating: "5", sample: true, text: "Product pages explain benefits without feeling confusing." },
-  { name: "Dulani", email: "dulani@example.com", rating: "4", sample: true, text: "Good shopping flow from product card to cart." },
-  { name: "Sanduni", email: "sanduni@example.com", rating: "5", sample: true, text: "Beautiful theme and clear routine advice." },
-];
-
 function getReviews() {
-  try {
-    const savedReviews = JSON.parse(localStorage.getItem("cosmetic-house-reviews")) || [];
-    return [...savedReviews, ...defaultReviews].slice(0, 30);
-  } catch {
-    return defaultReviews;
-  }
+  // No sample or locally fabricated testimonials are shown as customer feedback.
+  return [];
 }
 
 function renderReviews() {
-  const reviews = getReviews();
-  const visible = reviews.slice(0, visibleReviewCount);
-  reviewList.innerHTML =
-    visible
-    .map(
-      (review) => `
-        <article class="review-card">
-          <strong>${escapeHtml(review.name)}</strong>
-          <small>${review.sample ? "Verified customer" : escapeHtml(review.email || "Email verified")}</small>
-          <span class="review-stars-clean">${Array.from({ length: Number(review.rating) }, () => "&#9733;").join("")}</span>
-          <p>${escapeHtml(review.text)}</p>
-        </article>
-      `,
-    )
-      .join("") +
-    (reviews.length > visibleReviewCount
-      ? `<button class="button secondary full review-more-button" type="button" data-show-more-reviews>Show more reviews</button>`
-      : "");
+  if (!reviewList) return;
+  reviewList.innerHTML = '<p class="cart-note">Customer feedback will appear here once genuine reviews can be collected and published with permission.</p>';
 }
 
 function renderAssetProducts() {
@@ -995,7 +928,6 @@ async function loadCatalogProducts() {
 
 function renderProductPage(index) {
   const product = products[index];
-  const rating = productRating(product);
   const related = relatedProducts(product);
   state.currentProductIndex = index;
   persistRecentlyViewed(product);
@@ -1025,7 +957,6 @@ function renderProductPage(index) {
         <p class="eyebrow">${escapeHtml(product.brand)} / ${escapeHtml(product.category)}</p>
         <h2>${escapeHtml(product.name)}</h2>
         <p>${escapeHtml(product.description)}</p>
-        <div class="rating-row detail-rating" aria-label="${rating.rating} out of 5 stars"><span>5 stars</span><small>${rating.rating} out of 5 - ${rating.count} reviews</small></div>
             <div class="price-row">
               <strong>${money(product.price)}</strong>
               <span>${stockLabel(product)}</span>
@@ -1035,7 +966,7 @@ function renderProductPage(index) {
         <div class="detail-trust-row">
           <span>100% authentic sourcing</span>
           <span>Islandwide delivery</span>
-          <span>COD / bank / card ready</span>
+          <span>Cash on delivery / bank transfer</span>
         </div>
       <div class="detail-list">
         <article><strong>Why use it</strong><span>${escapeHtml(product.benefits.join(", "))}.</span></article>
@@ -1044,7 +975,7 @@ function renderProductPage(index) {
         <article><strong>Best to use with</strong><span>${escapeHtml(product.useWith)}</span></article>
         <article><strong>Routine pairing</strong><span>${escapeHtml(pairingRecommendation(product))}</span></article>
         <article><strong>How to use</strong><span>${escapeHtml(product.routine)}</span></article>
-        <article><strong>Delivery</strong><span>Estimated delivery is usually 2-5 working days after confirmation, depending on city and courier flow.</span></article>
+        <article><strong>Delivery</strong><span>Delivery timing is confirmed after order review and depends on your destination, courier availability, and product readiness.</span></article>
         <article><strong>FAQ</strong><span>Patch test first. Avoid using too many actives together. Message us if you need routine matching before ordering.</span></article>
       </div>
       <div class="love-panel">
@@ -1086,7 +1017,8 @@ function selectedPaymentMethod() {
 
 function renderCart() {
   const subtotal = state.cart.reduce((sum, product) => sum + product.price, 0);
-  const total = subtotal ? subtotal + deliveryCharge : 0;
+  const delivery = subtotal ? deliveryFeeFor(subtotal) : 0;
+  const total = subtotal ? subtotal + delivery : 0;
   const orderId = state.currentOrderId || createOrderId();
   state.currentOrderId = orderId;
 
@@ -1120,7 +1052,7 @@ function renderCart() {
 
   const payment = selectedPaymentMethod();
   const orderItems = state.cart.map((product) => `- ${product.name}: ${money(product.price)}`).join("\n") || "- Product name";
-  const message = `Hi Cosmetic House.lk, I want to order.\nOrder ID: ${orderId}\n${orderItems}\n\nDelivery: ${money(deliveryCharge)}\nTotal: ${money(total)}\nPayment method: ${payment}\n${ownerConfirmationNote()}`;
+  const message = `Hi Cosmetic House.lk, I want to order.\nOrder ID: ${orderId}\n${orderItems}\n\nDelivery: ${money(delivery)}\nTotal: ${money(total)}\nPayment method: ${payment}\n${ownerConfirmationNote()}`;
   if (whatsAppCheckoutLink) whatsAppCheckoutLink.href = whatsAppUrl(message);
   if (orderIdPreview) orderIdPreview.textContent = orderId;
   if (orderIdField) orderIdField.value = orderId;
@@ -1141,7 +1073,14 @@ function renderCart() {
   }
   const usesShopify = shopifyEnabled();
   if (paymentChoice) paymentChoice.hidden = usesShopify;
-  if (shopifyCheckoutNote) shopifyCheckoutNote.hidden = !usesShopify;
+  if (shopifyCheckoutNote) {
+    shopifyCheckoutNote.hidden = !state.cart.length;
+    shopifyCheckoutNote.textContent = usesShopify
+      ? "Payment options will be shown securely in Shopify checkout. Your order is confirmed only after checkout is completed."
+      : shopifyCheckoutUnavailable
+        ? "Shopify checkout is temporarily unavailable. You can still submit an order request using cash on delivery or bank transfer; we will confirm availability before payment."
+        : "Some products need direct order confirmation. Choose cash on delivery or bank transfer; we will confirm product availability and the final details before payment.";
+  }
   cardForm.hidden = usesShopify || selectedPaymentMethod() !== "Online card payment";
   if (paymentStatus) {
     paymentStatus.textContent = usesShopify
@@ -1362,7 +1301,7 @@ function sophiaProductsFor(question, limit = 5) {
     .filter((product) => !budget || product.price <= budget)
     .map((product) => ({ product, score: scoreProductForSophia(product, terms) }))
     .filter((item) => item.score > 0)
-    .sort((a, b) => b.score - a.score || Number(productRating(b.product).rating) - Number(productRating(a.product).rating) || a.product.price - b.product.price)
+    .sort((a, b) => b.score - a.score || a.product.price - b.product.price)
     .slice(0, limit)
     .map((item) => item.product);
 }
@@ -1455,14 +1394,12 @@ function toggleWishlist(index) {
 
 function renderQuickView(index) {
   const product = products[index];
-  const rating = productRating(product);
   quickViewContent.innerHTML = `
     <div class="quick-view-grid">
       ${productImageMarkup(product, "detail")}
       <div>
         <p class="eyebrow">${escapeHtml(product.brand)} / ${escapeHtml(product.category)}</p>
         <h2>${escapeHtml(product.name)}</h2>
-        <div class="rating-row" aria-label="${rating.rating} out of 5 stars"><span>5 stars</span><small>${rating.rating} (${rating.count})</small></div>
         <p>${escapeHtml(productDisplayNote(product))}</p>
         <strong class="quick-price">${money(product.price)}</strong>
         ${kokoMarkup(product.price, true)}
@@ -1626,6 +1563,7 @@ async function loadCloudCustomerState() {
 function orderPayloadFromForm(form) {
   const formData = new FormData(form);
   const subtotal = state.cart.reduce((sum, product) => sum + product.price, 0);
+  const delivery = deliveryFeeFor(subtotal);
   const email = String(formData.get("customer_email") || "").trim();
   const phone = String(formData.get("customer_phone") || "").trim();
   return {
@@ -1651,8 +1589,8 @@ function orderPayloadFromForm(form) {
       quantity: 1,
     })),
     subtotal,
-    delivery: deliveryCharge,
-    total: subtotal + deliveryCharge,
+    delivery,
+    total: subtotal + delivery,
   };
 }
 
@@ -1764,7 +1702,10 @@ function showCancellationSaved(orderId, reason) {
 }
 
 function shopifyEnabled() {
-  return Boolean(shopifySettings.enabled && shopifySettings.shopDomain && shopifySettings.storefrontAccessToken);
+  const configured = Boolean(shopifySettings.enabled && shopifySettings.shopDomain && shopifySettings.storefrontAccessToken);
+  // Shopify checkout is only available when every item in the current cart has a mapped variant.
+  // Unmapped products fall back to the site's COD/bank-transfer order request instead of a dead-end error.
+  return configured && !shopifyCheckoutUnavailable && state.cart.every((product) => Boolean(shopifyVariantForProduct(product)));
 }
 
 function shopifyVariantForProduct(product) {
@@ -1777,7 +1718,7 @@ function shopifyFallbackUrl() {
   return "";
 }
 
-async function startShopifyCheckout() {
+async function startShopifyCheckout(orderId) {
   if (!shopifyEnabled()) {
     const fallback = shopifyFallbackUrl();
     if (fallback) {
@@ -1803,14 +1744,17 @@ async function startShopifyCheckout() {
     },
     body: JSON.stringify({
       query: `
-        mutation CreateCart($lines: [CartLineInput!]!) {
-          cartCreate(input: { lines: $lines }) {
+        mutation CreateCart($lines: [CartLineInput!]!, $attributes: [AttributeInput!]) {
+          cartCreate(input: { lines: $lines, attributes: $attributes }) {
             cart { id checkoutUrl }
             userErrors { field message }
           }
         }
       `,
-      variables: { lines },
+      variables: {
+        lines,
+        attributes: orderId ? [{ key: "cosmetic_house_order_id", value: String(orderId) }] : [],
+      },
     }),
   });
 
@@ -1820,7 +1764,7 @@ async function startShopifyCheckout() {
   if (!response.ok || errors.length || !checkoutUrl) {
     throw new Error(errors[0]?.message || "Shopify checkout could not start.");
   }
-  window.location.href = checkoutUrl;
+  return checkoutUrl;
 }
 
 async function cancelCurrentOrder() {
@@ -1831,6 +1775,7 @@ async function cancelCurrentOrder() {
     return;
   }
   const subtotal = state.cart.reduce((sum, product) => sum + product.price, 0);
+  const delivery = deliveryFeeFor(subtotal);
   const orderId = state.currentOrderId || createOrderId();
   await recordOrder({
     id: orderId,
@@ -1841,8 +1786,8 @@ async function cancelCurrentOrder() {
     customer: { name: "Customer", email: "", phone: "", city: "", address: "" },
     items: state.cart.map((product) => ({ name: product.name, price: product.price, slug: product.slug, quantity: 1 })),
     subtotal,
-    delivery: deliveryCharge,
-    total: subtotal ? subtotal + deliveryCharge : 0,
+    delivery,
+    total: subtotal ? subtotal + delivery : 0,
     tracking: `Cancellation reason: ${reason}`,
     activity: [{ at: new Date().toISOString(), text: `Customer cancelled: ${reason}` }],
   });
@@ -1856,20 +1801,36 @@ async function cancelCurrentOrder() {
   syncCartToCloud();
 }
 
-function submitPayherePayment(fields, action) {
-  const form = document.createElement("form");
-  form.method = "POST";
-  form.action = action;
-  form.hidden = true;
-  Object.entries(fields).forEach(([name, value]) => {
-    const input = document.createElement("input");
-    input.type = "hidden";
-    input.name = name;
-    input.value = value;
-    form.appendChild(input);
-  });
-  document.body.appendChild(form);
-  form.submit();
+function submitPayherePayment(payment) {
+  if (!window.payhere || typeof window.payhere.startPayment !== "function") {
+    throw new Error("Secure card checkout could not load. Please choose cash on delivery or bank transfer.");
+  }
+  window.payhere.onCompleted = (orderId) => {
+    showToast(`Payment submitted for order ${orderId}. We are verifying the payment securely; please do not pay again.`, "info");
+    const checkoutButton = document.querySelector("[data-checkout]");
+    if (checkoutButton) {
+      checkoutButton.disabled = false;
+      checkoutButton.textContent = "Place order";
+    }
+  };
+  window.payhere.onDismissed = () => {
+    showToast("Payment window closed. Your order is not confirmed as paid.", "info");
+    const checkoutButton = document.querySelector("[data-checkout]");
+    if (checkoutButton) {
+      checkoutButton.disabled = false;
+      checkoutButton.textContent = "Place order";
+    }
+  };
+  window.payhere.onError = (error) => {
+    console.error("PayHere checkout error:", error);
+    showToast("We couldn't start the card payment. Please try again or choose another payment method.", "error");
+    const checkoutButton = document.querySelector("[data-checkout]");
+    if (checkoutButton) {
+      checkoutButton.disabled = false;
+      checkoutButton.textContent = "Place order";
+    }
+  };
+  window.payhere.startPayment(payment);
 }
 
 async function startPayhereCheckout(form) {
@@ -1879,7 +1840,8 @@ async function startPayhereCheckout(form) {
 
   const formData = new FormData(form);
   const subtotal = state.cart.reduce((sum, product) => sum + product.price, 0);
-  const total = subtotal + deliveryCharge;
+  const delivery = deliveryFeeFor(subtotal);
+  const total = subtotal + delivery;
   const response = await fetch(`${paymentApiBase}/api/payhere/checkout`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -1901,10 +1863,10 @@ async function startPayhereCheckout(form) {
     }),
   });
   const payload = await response.json();
-  if (!response.ok || !payload.fields || !payload.action) {
+  if (!response.ok || !payload.payment) {
     throw new Error(payload.message || "Payment gateway could not start.");
   }
-  submitPayherePayment(payload.fields, payload.action);
+  submitPayherePayment(payload.payment);
 }
 
 async function checkPaymentGateway() {
@@ -2096,15 +2058,18 @@ orderForm?.addEventListener("submit", async (event) => {
     checkoutButton.disabled = true;
     checkoutButton.textContent = "Opening Shopify...";
     try {
+      const checkoutUrl = await startShopifyCheckout(payload.id);
       const leadSaved = await recordOrder({ ...payload, source: "website-shopify", status: "Checkout Started", payment: "Shopify checkout" });
       if (!leadSaved) {
         showToast("Shopify checkout will continue. Completed orders are recorded in Shopify.", "info");
       }
-      await startShopifyCheckout();
+      window.location.href = checkoutUrl;
     } catch (error) {
-      alert(error.message);
+      console.warn("Shopify checkout unavailable; switching to manual order options:", error.message);
+      shopifyCheckoutUnavailable = true;
       checkoutButton.disabled = false;
       renderCart();
+      showToast("Shopify checkout is temporarily unavailable. You can still place an order request with COD or bank transfer.", "info");
     }
     return;
   }
@@ -2112,7 +2077,10 @@ orderForm?.addEventListener("submit", async (event) => {
     checkoutButton.disabled = true;
     checkoutButton.textContent = "Opening secure payment...";
     try {
-      await recordOrder(payload);
+      // The PayHere backend creates the authoritative order using server-side
+      // catalogue prices. Do not pre-create a website order here: doing so
+      // reserves the client order ID and causes the payment endpoint to create
+      // a second order with a different ID.
       await startPayhereCheckout(orderForm);
     } catch (error) {
       alert(error.message);
@@ -2796,7 +2764,7 @@ profileForm?.addEventListener("submit", async (event) => {
   }
 });
 
-reviewForm.addEventListener("submit", (event) => {
+reviewForm?.addEventListener("submit", (event) => {
   event.preventDefault();
   const email = document.querySelector("[data-review-email]").value.trim();
   if (!email && !isLoggedIn) {
@@ -2892,7 +2860,7 @@ async function initStorefront() {
   await loadCloudCustomerState();
   initScrollReveal();
   openInitialProductFromHash();
-  maybeOpenLoginPrompt();
+  // Login is opt-in: never interrupt browsing with an automatic account dialog.
 }
 
 initStorefront();
@@ -2943,10 +2911,3 @@ function trackWebsiteVisit() {
     .catch(() => {});
 }
 
-function maybeOpenLoginPrompt() {
-  if (isLoggedIn || sessionStorage.getItem("cosmetic-house-login-dismissed") === "true") return;
-  window.setTimeout(() => {
-    updateAuthMode("login");
-    if (!loginDialog.open) loginDialog.showModal();
-  }, 800);
-}

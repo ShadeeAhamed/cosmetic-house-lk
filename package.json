@@ -10,9 +10,16 @@
     "schedule:social": "node social-automation-runner.mjs",
     "publish:due-social": "node publish-due-social.mjs",
     "check:whatsapp": "node check-whatsapp-status.mjs",
-    "check:social": "node check-social-status.mjs"
+    "check:social": "node check-social-status.mjs",
+    "test": "node --test scripts/*.test.mjs scripts/database/*.test.mjs",
+    "monitor:cosmo": "node scripts/sync-cosmo-source.mjs",
+    "audit:catalogue": "node scripts/catalogue-reconciliation.mjs",
+    "audit:shopify": "node scripts/shopify-variant-audit.mjs",
+    "db:dry-run": "node scripts/database/migrate-json-to-sqlite.mjs --dry-run",
+    "db:migrate": "node scripts/database/migrate-json-to-sqlite.mjs",
+    "sync:product-pages": "node scripts/sync-product-seo-pages.mjs"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   }
 }

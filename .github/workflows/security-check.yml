@@ -6,6 +6,8 @@ on:
   pull_request:
   workflow_dispatch:
 
+# CI must be read-only. Product-page sync is validated in the runner; it must
+# never push generated changes back to a contributor branch from a PR workflow.
 permissions:
   contents: read
 
@@ -15,11 +17,23 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref }}
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
+
+      - name: Install dependencies
+        run: npm install --ignore-scripts
+
+      - name: Validate synchronized product SEO pages
+        if: github.event_name == 'pull_request' && github.head_ref == 'feat/cosmetic-house-premium-upgrade' && github.event.pull_request.head.repo.full_name == github.repository
+        run: npm run sync:product-pages
+
+      - name: Run storefront and database regression tests
+        run: npm test
 
       - name: Check JavaScript and Node.js syntax
         shell: bash

@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Cosmetic House LK | Catalogue Review</title><link rel="stylesheet" href="styles.css"><style>
+.review-shell{max-width:1100px;margin:auto;padding:28px 18px 64px}.review-panel{background:var(--surface,#fff);border:1px solid #e5dce3;border-radius:18px;padding:20px;margin:16px 0}.review-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}.review-panel label{display:grid;gap:7px;font-weight:600}.review-panel input,.review-panel select{width:100%;padding:11px;border:1px solid #bbb;border-radius:9px}.review-table-wrap{overflow:auto}.review-table{width:100%;border-collapse:collapse;min-width:700px}.review-table th,.review-table td{text-align:left;padding:11px;border-bottom:1px solid #ddd}.review-note{color:#666;font-size:.92rem}.review-status{padding:10px;border-radius:8px;background:#f2edf1}.review-status[data-kind=error]{background:#ffe8e8;color:#8b1515}.review-status[data-kind=success]{background:#e8f6ed;color:#145b2d}
+</style></head><body><main class="review-shell">
+<p class="eyebrow">Internal tools · read-only</p><h1>Catalogue & Pricing Review</h1>
+<p>Load exported JSON files to compare supplier information with your current catalogue and calculate draft retail prices.</p>
+<section class="review-panel"><div class="review-grid">
+<label>Cosmo source snapshot (.json)<input id="sourceFile" type="file" accept=".json,application/json"></label>
+<label>Current Cosmetic House catalogue (.json)<input id="catalogueFile" type="file" accept=".json,application/json"></label>
+<label>Pricing method<select id="method"><option value="percentage_markup">Percentage markup</option><option value="fixed_markup">Fixed markup (LKR)</option><option value="target_margin">Target gross margin</option></select></label>
+<label id="rateLabel">Markup percentage<input id="rate" type="number" min="0" step="0.1" value="30"></label>
+<label>Minimum gross margin (%)<input id="minimumMargin" type="number" min="0" max="99.9" step="0.1" value="0"></label>
+<label>Round price up to (LKR)<select id="roundTo"><option value="1">1</option><option value="10">10</option><option value="50" selected>50</option><option value="100">100</option></select></label>
+</div><p class="review-note">Files are processed in this browser. This page does not upload files or change Shopify, inventory or live retail prices.</p>
+<button class="button primary" id="runReview" type="button">Generate review</button> <button class="button secondary" id="exportReview" type="button" disabled>Export review JSON</button>
+<p id="status" class="review-status" role="status" aria-live="polite">Choose both JSON files to begin.</p></section>
+<section class="review-panel"><div class="review-grid" id="summary"></div><div class="review-table-wrap"><table class="review-table"><thead><tr><th>Product</th><th>Match</th><th>Source price</th><th>Current retail</th><th>Proposed retail</th><th>Availability</th></tr></thead><tbody id="rows"><tr><td colspan="6">No review generated yet.</td></tr></tbody></table></div></section>
+</main><script type="module" src="catalogue-review.js"></script></body></html>

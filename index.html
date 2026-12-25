@@ -42,7 +42,8 @@
     <link rel="manifest" href="site.webmanifest" />
     <link rel="preload" href="cosmetic-house-logo.jpeg" as="image" />
     <link rel="preload" href="assets/editorial/luxury-skincare-model.jpg" as="image" />
-    <link rel="stylesheet" href="styles.css?v=20261120-product-card-fit" />
+    <link rel="stylesheet" href="styles.css?v=20261120-product-card-fit" />\n    <link rel="stylesheet" href="brand-premium.css?v=20261222-premium-brand" />
+    <link rel="stylesheet" href="responsive-compatibility.css?v=20261223-cross-device" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -80,6 +81,7 @@
         }
       }
     </script>
+    <script src="https://www.payhere.lk/lib/payhere-2.0.js"></script>
   </head>
   <body>
     <header class="site-header luxury-nav">
@@ -156,6 +158,14 @@
     </header>
 
     <main id="top">
+      <section class="seasonal-campaign" data-seasonal-campaign aria-label="Seasonal store announcement">
+        <div class="seasonal-campaign-copy">
+          <span class="seasonal-kicker" data-seasonal-kicker>THE COSMETIC HOUSE EDIT</span>
+          <p class="seasonal-message" data-seasonal-message>Discover your next beauty favourite.</p>
+          <span class="seasonal-submessage" data-seasonal-submessage>Thoughtfully selected skincare, makeup and everyday essentials.</span>
+        </div>
+        <a class="seasonal-link" href="#shop">Explore the collection <span aria-hidden="true">→</span></a>
+      </section>
       <section class="hero luxury-hero" aria-label="Premium beauty homepage">
         <div class="hero-copy">
           <p class="eyebrow">Premium Sri Lankan beauty store</p>
@@ -191,18 +201,17 @@
 
       <section class="koko-promo-section" id="koko" aria-label="KOKO installment payments">
         <div class="koko-promo-copy">
-          <p class="eyebrow">KOKO ready</p>
-          <h2>Glow now, pay in 3 with KOKO.</h2>
+          <p class="eyebrow">PAYMENT OPTION · COMING SOON</p>
+          <h2>KOKO payments are coming soon.</h2>
           <p>
-            Split eligible beauty baskets into 3 interest-free monthly installments after KOKO
-            checkout activation. Browse with the installment value shown clearly before you order.
+            We are preparing this payment option. KOKO checkout is not available yet, so please choose one of the active payment methods at checkout.
           </p>
-          <a class="button primary" href="#shop">Shop KOKO-ready picks</a>
+          <a class="button primary" href="#payments">View payment options</a>
         </div>
         <div class="koko-promo-card">
           <img src="assets/brand/koko-logo.svg" alt="KOKO" width="220" height="82" loading="lazy" decoding="async" />
-          <strong>Pay in 3 Interest-Free Installments with KOKO</strong>
-          <span>Installment values update automatically from each product price and cart total.</span>
+          <strong>KOKO checkout is not active yet</strong>
+          <span>We will announce availability after merchant approval and successful checkout testing.</span>
         </div>
       </section>
 
@@ -232,20 +241,17 @@
               <option value="featured">Featured</option>
               <option value="price-low">Price: low to high</option>
               <option value="price-high">Price: high to low</option>
-              <option value="rating">Top rated</option>
             </select>
           </label>
           <div class="filter-row" role="list" aria-label="Product categories" data-filters></div>
         </div>
 
-        <div class="feature-tabs" aria-label="Featured beauty edits">
-          <span>Best Sellers</span>
-          <span>Trending Now</span>
-          <span>Viral TikTok Beauty</span>
-          <span>Korean Skincare Picks</span>
-          <span>Dermatologist Recommended</span>
-          <span>Luxury Collection</span>
-          <span>Flash Deals</span>
+        <div class="feature-tabs" aria-label="Explore product collections">
+          <span>Skincare Essentials</span>
+          <span>Korean Beauty</span>
+          <span>Daily SPF</span>
+          <span>Makeup</span>
+          <span>Hair &amp; Body</span>
         </div>
 
         <div class="product-grid" data-products></div>
@@ -260,10 +266,43 @@
           <h2>Routine picks made for Instagram, TikTok, and real-life glow.</h2>
           <p>Shortlist products by trend, skin goal, and budget before messaging us to confirm availability.</p>
         </div>
-        <div class="social-style-grid">
-          <article><span>Viral glow</span><strong>Beauty of Joseon, Anua, COSRX</strong><p>Korean skincare edits for glow, hydration, and daily SPF routines.</p></article>
-          <article><span>Skin reset</span><strong>The Ordinary + CeraVe</strong><p>Simple serum, cleanser, and barrier-support pairings for beginner routines.</p></article>
-          <article><span>Soft glam</span><strong>Makeup basket</strong><p>Lip, base, and finishing picks for everyday polish and event looks.</p></article>
+        <div class="social-style-grid editorial-beauty-grid">
+          <a class="editorial-beauty-card editorial-beauty-card-glow" href="#shop" aria-label="Explore sun protection and skincare">
+            <div class="editorial-beauty-image">
+              <img src="assets/products/axis-y-complete-no-stress-physical-sunscreen.jpg" alt="AXIS-Y Complete No-Stress Physical Sunscreen" loading="lazy" decoding="async" width="640" height="640" />
+              <span class="editorial-image-kicker">THE DAILY GLOW EDIT</span>
+            </div>
+            <div class="editorial-beauty-copy">
+              <span>01 / SKINCARE</span>
+              <strong>Everyday glow, thoughtfully curated.</strong>
+              <p>Discover lightweight daily essentials and sun-care favourites.</p>
+              <em>Explore skincare <span aria-hidden="true">↗</span></em>
+            </div>
+          </a>
+          <a class="editorial-beauty-card editorial-beauty-card-lip" href="#shop" aria-label="Explore lip care and makeup">
+            <div class="editorial-beauty-image">
+              <img src="assets/products/hode-lip-tint-salty-tan-soft-mauve.jpg" alt="HODE lip tint in Salty Tan Soft Mauve" loading="lazy" decoding="async" width="640" height="640" />
+              <span class="editorial-image-kicker">THE SOFT COLOUR EDIT</span>
+            </div>
+            <div class="editorial-beauty-copy">
+              <span>02 / MAKEUP</span>
+              <strong>A little colour. A lot of confidence.</strong>
+              <p>Explore lip and beauty details for effortless everyday looks.</p>
+              <em>Explore makeup <span aria-hidden="true">↗</span></em>
+            </div>
+          </a>
+          <a class="editorial-beauty-card editorial-beauty-card-hair" href="#shop" aria-label="Explore hair care">
+            <div class="editorial-beauty-image">
+              <img src="assets/products/fino-premium-touch-penetrating-serum-hair-mask-hair-treatment-230g.jpg" alt="Fino Premium Touch hair treatment mask" loading="lazy" decoding="async" width="640" height="640" />
+              <span class="editorial-image-kicker">THE HAIR RITUAL EDIT</span>
+            </div>
+            <div class="editorial-beauty-copy">
+              <span>03 / HAIR CARE</span>
+              <strong>Your care ritual, elevated.</strong>
+              <p>Build a considered routine with nourishing hair-care picks.</p>
+              <em>Explore hair care <span aria-hidden="true">↗</span></em>
+            </div>
+          </a>
         </div>
       </section>
 
@@ -361,36 +400,9 @@
 
       <section class="reviews-section" id="reviews">
         <div class="section-heading">
-          <p class="eyebrow">Customer reviews</p>
-          <h2>Beauty confidence before checkout.</h2>
-          <p>Reviews are available for logged-in customers or customers using an email address.</p>
-        </div>
-        <div class="reviews-grid">
-          <form class="review-form" data-review-form>
-            <label>
-              <span>Name</span>
-              <input type="text" data-review-name placeholder="Your name" required />
-            </label>
-            <label>
-              <span>Email</span>
-              <input type="email" data-review-email placeholder="you@example.com" required />
-            </label>
-            <label>
-              <span>Rating</span>
-              <select data-review-rating>
-                <option value="5">5 stars</option>
-                <option value="4">4 stars</option>
-                <option value="3">3 stars</option>
-              </select>
-            </label>
-            <label>
-              <span>Review</span>
-              <textarea data-review-text placeholder="Tell us about your product, routine help, or order experience..." required></textarea>
-            </label>
-            <button class="button primary" type="submit">Add review</button>
-            <small class="review-note">Email keeps reviews trustworthy.</small>
-          </form>
-          <div class="review-list" data-review-list></div>
+          <p class="eyebrow">Customer feedback</p>
+          <h2>Real experiences, shared with permission.</h2>
+          <p>We will publish genuine customer feedback here once our review collection and verification process is connected.</p>
         </div>
       </section>
 
@@ -409,10 +421,10 @@
           </p>
         </div>
         <div class="payment-grid">
-          <article><strong>Secure card checkout</strong><span>Visa, Mastercard, and American Express gateway option.</span></article>
+          <article><strong>Card payments (coming soon)</strong><span>Card checkout will be enabled after merchant approval and successful payment testing. Cash on delivery and bank transfer are the current options, subject to order confirmation.</span></article>
           <article><strong>Cash on delivery</strong><span>Available for eligible confirmed orders.</span></article>
           <article><strong>Bank transfer</strong><span>Simple transfer option for confirmed baskets.</span></article>
-          <article><strong>KOKO installments</strong><span>Pay in 3 monthly installments on eligible baskets after checkout activation.</span></article>
+          <article><strong>KOKO (coming soon)</strong><span>This option is not currently available. We will announce it after merchant approval and checkout testing.</span></article>
           <article><strong>Payment proof upload</strong><span>Upload bank transfer screenshots during checkout for faster confirmation.</span></article>
           <article><strong>Secure order ID</strong><span>Every basket receives a Cosmetic House order reference for tracking.</span></article>
         </div>
@@ -738,6 +750,11 @@
 
     <footer class="site-footer" id="contact">
       <div class="footer-brand">
+        <div class="footer-delivery-promise">
+          <span class="delivery-promise-label">ISLANDWIDE DELIVERY</span>
+          <strong>Free delivery on orders above LKR 20,000</strong>
+          <span>Available across Sri Lanka.</span>
+        </div>
         <a class="brand" href="#top" aria-label="Cosmetic House LK home">
           <img src="cosmetic-house-logo.jpeg" alt="Cosmetic House LK logo" />
           <span>
@@ -793,5 +810,6 @@
     <script src="shopify-config.js?v=20260524-shopify"></script>
     <script src="catalog-data.js?v=20260521-clean-images"></script>
     <script src="script.js?v=20261120-product-card-fit"></script>
+    <script src="seasonal-campaign.js?v=20261223-seasonal-rotation" defer></script>
   </body>
 </html>

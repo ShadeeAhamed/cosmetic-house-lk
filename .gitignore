@@ -21,3 +21,14 @@ assets/products-watermarked/
 
 .DS_Store
 Thumbs.db
+
+# Local database and generated invoice files must never be committed.
+data/*.sqlite
+data/*.sqlite-*
+data/*.db
+data/backups/
+invoices/
+data/invoices/
+
+# Staff password hashes and account manifests are private runtime data.
+data/staff-accounts.json*

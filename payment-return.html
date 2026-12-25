@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Payment update | Cosmetic House.lk</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .payment-return{max-width:680px;margin:8vh auto;padding:32px 24px;text-align:center}
+    .payment-return h1{margin:0 0 12px}
+    .payment-return .order-ref{font-weight:700;overflow-wrap:anywhere}
+  </style>
+</head>
+<body>
+  <main class="page-card payment-return">
+    <p class="eyebrow">Cosmetic House.lk · Secure payment</p>
+    <h1 id="payment-heading">Payment status is being confirmed</h1>
+    <p id="payment-copy">Your return from the payment provider does not itself confirm payment. We confirm the order after receiving and verifying the provider's server notification.</p>
+    <p>Order reference: <span class="order-ref" id="order-reference">Not provided</span></p>
+    <p>Please check your order confirmation or contact us on WhatsApp if you need help.</p>
+    <a class="button primary" href="https://wa.me/94762245570">Contact Cosmetic House</a>
+    <p><a href="index.html">Return to the store</a></p>
+  </main>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const orderId = params.get("order_id") || "";
+    document.getElementById("order-reference").textContent = orderId || "Not provided";
+    if (params.get("cancelled") === "1") {
+      document.getElementById("payment-heading").textContent = "Payment was cancelled";
+      document.getElementById("payment-copy").textContent = "The payment provider returned a cancellation. No successful payment is confirmed on this page.";
+    }
+  </script>
+</body>
+</html>

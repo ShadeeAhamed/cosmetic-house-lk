@@ -2,10 +2,12 @@ const apiBase = (window.COSMETIC_HOUSE_PAYMENT_API || "").replace(/\/$/, "");
 const orderStatuses = ["New Order", "Checkout Started", "Pending", "Confirmed", "Packed", "Dispatched", "Delivered", "Cancelled"];
 
 const state = {
-  pin: sessionStorage.getItem("cosmetic-house-admin-pin") || "",
+  token: sessionStorage.getItem("cosmetic-house-admin-session") || "",
   orders: [],
   users: [],
   visits: [],
+  staff: [],
+  user: null,
   search: "",
   status: "",
 };
@@ -14,6 +16,9 @@ const ordersEl = document.querySelector("[data-admin-orders]");
 const statsEl = document.querySelector("[data-admin-stats]");
 const usersEl = document.querySelector("[data-admin-users]");
 const pinInput = document.querySelector("[data-admin-pin]");
+const usernameInput = document.querySelector("[data-admin-username]");
+const staffPanel = document.querySelector("[data-admin-staff-panel]");
+const staffListEl = document.querySelector("[data-admin-staff-list]");
 const searchInput = document.querySelector("[data-admin-search]");
 const statusFilter = document.querySelector("[data-admin-status-filter]");
 const connectionEl = document.querySelector("[data-admin-connection]");
@@ -50,7 +55,7 @@ function localDateKey(value) {
 function headers() {
   return {
     "Content-Type": "application/json",
-    "X-Admin-Pin": state.pin,
+    Authorization: state.token ? `Bearer ${state.token}` : "",
   };
 }
 
@@ -81,6 +86,26 @@ function localVisits() {
   }
 }
 
+ 
+async function loadStaffAccounts() {
+  if (state.user?.role !== "owner" || !apiBase) return;
+  const response = await fetch(`${apiBase}/api/admin/staff`, { headers: headers(), cache: "no-store" });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(payload.message || "Could not load staff accounts.");
+  state.staff = payload.staff || [];
+  renderStaff();
+}
+
+function renderStaff() {
+  if (!staffListEl || state.user?.role !== "owner") return;
+  staffListEl.innerHTML = state.staff.length ? state.staff.map((account) => `
+    <article class="admin-customer-card">
+      <div><strong>${escapeHtml(account.username)}</strong><span>${escapeHtml(account.email || "No email")}</span></div>
+      <small>${escapeHtml(account.role)} · ${account.active ? "Active" : "Deactivated"}</small>
+      ${account.active ? `<button type="button" data-staff-deactivate="${escapeHtml(account.id)}">Deactivate</button>` : ""}
+    </article>`).join("") : '<p class="cart-note">No staff accounts created yet.</p>';
+}
+
 async function fetchOrders() {
   if (!apiBase) {
     state.orders = localOrders();
@@ -93,28 +118,33 @@ async function fetchOrders() {
 
   setConnectionStatus("Connecting to the live order service...", "info");
   try {
-    const [ordersResponse, usersResponse, visitsResponse] = await Promise.all([
-      fetch(`${apiBase}/api/orders`, { headers: headers(), cache: "no-store" }),
-      fetch(`${apiBase}/api/users`, { headers: headers(), cache: "no-store" }),
-      fetch(`${apiBase}/api/visits`, { headers: headers(), cache: "no-store" }),
-    ]);
+    const ordersResponse = await fetch(`${apiBase}/api/orders`, { headers: headers(), cache: "no-store" });
     const ordersPayload = await ordersResponse.json().catch(() => ({}));
-    const usersPayload = await usersResponse.json().catch(() => ({}));
-    const visitsPayload = await visitsResponse.json().catch(() => ({}));
     if (!ordersResponse.ok) {
-      throw new Error(ordersPayload.message || (ordersResponse.status === 401 ? "Admin PIN was rejected." : "Could not load live orders."));
+      throw new Error(ordersPayload.message || "Could not load live orders.");
     }
     state.orders = ordersPayload.orders || [];
-    state.users = usersResponse.ok ? usersPayload.users || [] : [];
-    state.visits = visitsResponse.ok ? visitsPayload.visits || [] : [];
+    if (state.user?.role === "owner") {
+      const [usersResponse, visitsResponse] = await Promise.all([
+        fetch(`${apiBase}/api/users`, { headers: headers(), cache: "no-store" }),
+        fetch(`${apiBase}/api/visits`, { headers: headers(), cache: "no-store" }),
+      ]);
+      const usersPayload = await usersResponse.json().catch(() => ({}));
+      const visitsPayload = await visitsResponse.json().catch(() => ({}));
+      state.users = usersResponse.ok ? usersPayload.users || [] : [];
+      state.visits = visitsResponse.ok ? visitsPayload.visits || [] : [];
+    } else {
+      state.users = [];
+      state.visits = [];
+    }
     setConnectionStatus(`Connected to live orders. Last refreshed ${new Date().toLocaleTimeString("en-LK")}.`, "success");
   } catch (error) {
     state.orders = [];
     state.users = [];
     state.visits = [];
     setConnectionStatus(
-      error.message.includes("PIN")
-        ? "Admin PIN rejected. Check the PIN and select Connect again."
+      error.message.toLowerCase().includes("session") || error.message.includes("PIN")
+        ? "Admin session expired or not connected. Sign in again with your credentials."
         : "Live order service unavailable. No live orders are being displayed; try Refresh again.",
       "error",
     );
@@ -138,6 +168,15 @@ function renderStats() {
   const today = localDateKey(new Date());
   const todayOrders = recordedOrders.filter((order) => localDateKey(order.createdAt) === today).length;
   const pending = recordedOrders.filter((order) => !["Delivered", "Cancelled"].includes(order.status)).length;
+  if (state.user?.role !== "owner") {
+    statsEl.innerHTML = `
+      <article><span>Orders in this dashboard</span><strong>${recordedOrders.length}</strong></article>
+      <article><span>Today's recorded orders</span><strong>${todayOrders}</strong></article>
+      <article><span>Open recorded orders</span><strong>${pending}</strong></article>
+      <article><span>Shopify checkout starts</span><strong>${checkoutLeads.length}</strong></article>
+    `;
+    return;
+  }
   const todayUsers = state.users.filter((user) => localDateKey(user.createdAt) === today).length;
   const todayVisits = state.visits.filter((visit) => localDateKey(visit.createdAt) === today).length;
   statsEl.innerHTML = `
@@ -193,7 +232,7 @@ function renderOrders() {
               </label>
               <div class="admin-order-actions">
                 ${isCheckoutLead ? "" : `<button type="button" data-save-order="${id}">Save update</button>`}
-                <button type="button" data-invoice-order="${id}">Invoice</button>
+                ${["owner", "manager"].includes(state.user?.role) ? `<button type="button" data-invoice-order="${id}">Invoice</button>` : ""}
                 <a href="https://wa.me/${phoneDigits}?text=${whatsappText}" target="_blank" rel="noreferrer">WhatsApp update</a>
               </div>
             </article>
@@ -207,6 +246,9 @@ function render() {
   renderStats();
   renderUsers();
   renderOrders();
+  if (staffPanel) staffPanel.hidden = state.user?.role !== "owner";
+  document.querySelectorAll("[data-admin-owner-only]").forEach((element) => { element.hidden = state.user?.role !== "owner"; });
+  renderStaff();
 }
 
 function renderUsers() {
@@ -254,27 +296,122 @@ async function updateOrder(id) {
     if (!response.ok) throw new Error("Update failed");
     await fetchOrders();
   } catch {
-    alert("Could not update server order. Check the admin PIN and server connection.");
+    alert("Could not update server order. Check your account permissions and server connection.");
   }
 }
 
-function printInvoice(id) {
-  const order = state.orders.find((item) => item.id === id);
-  if (!order) return;
-  const rows = (order.items || []).map((item) => `<tr><td>${escapeHtml(item.name)}</td><td>${Number(item.quantity || 1)}</td><td>${money(item.price)}</td></tr>`).join("");
-  const html = `<h1>Cosmetic House LK Invoice</h1><p>Order: ${escapeHtml(order.id)}</p><p>Customer: ${escapeHtml(order.customer?.name || "")}</p><table>${rows}</table><h2>Total: ${money(order.total)}</h2>`;
-  const win = window.open("", "_blank");
-  if (!win) return;
-  win.document.write(html);
-  win.document.close();
-  win.print();
+async function printInvoice(id) {
+  if (!apiBase || !state.token) {
+    alert("Connect to the live admin service to generate a saved invoice PDF.");
+    return;
+  }
+  try {
+    const response = await fetch(`${apiBase}/api/admin/invoices`, {
+      method: "POST",
+      headers: headers(),
+      body: JSON.stringify({ orderId: id }),
+      cache: "no-store",
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok || !payload.invoice?.downloadUrl) {
+      throw new Error(payload.message || "Could not generate invoice.");
+    }
+    const pdfResponse = await fetch(`${apiBase}${payload.invoice.downloadUrl}`, {
+      headers: { Authorization: `Bearer ${state.token}` },
+      cache: "no-store",
+    });
+    if (!pdfResponse.ok) throw new Error("Invoice was saved, but its PDF could not be downloaded.");
+    const blob = await pdfResponse.blob();
+    const objectUrl = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = objectUrl;
+    link.download = `${payload.invoice.invoiceNumber}.pdf`;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(objectUrl);
+    setConnectionStatus(`Invoice ${payload.invoice.invoiceNumber} ready for download.`, "success");
+  } catch (error) {
+    alert(error.message || "Invoice generation failed.");
+  }
 }
 
-document.querySelector("[data-admin-login]").addEventListener("submit", (event) => {
+document.querySelector("[data-admin-login]").addEventListener("submit", async (event) => {
   event.preventDefault();
-  state.pin = pinInput.value.trim();
-  sessionStorage.setItem("cosmetic-house-admin-pin", state.pin);
-  fetchOrders();
+  const pin = pinInput.value.trim();
+  const username = usernameInput?.value.trim() || "";
+  if (!apiBase) {
+    setConnectionStatus("Live admin login is unavailable because the private order service is not configured.", "error");
+    return;
+  }
+  try {
+    const response = await fetch(`${apiBase}/api/admin/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(username ? { username, password: pin } : { pin }),
+      cache: "no-store",
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok || !payload.token) throw new Error(payload.message || "Admin login failed.");
+    state.token = payload.token;
+    state.user = payload.user || null;
+    sessionStorage.setItem("cosmetic-house-admin-session", state.token);
+    pinInput.value = "";
+    if (usernameInput) usernameInput.value = "";
+    await fetchOrders();
+    if (state.user?.role === "owner") await loadStaffAccounts();
+  } catch (error) {
+    state.token = "";
+    sessionStorage.removeItem("cosmetic-house-admin-session");
+    setConnectionStatus(error.message || "Admin login failed.", "error");
+  }
+});
+
+document.querySelector("[data-admin-logout]")?.addEventListener("click", async () => {
+  if (apiBase && state.token) {
+    try {
+      await fetch(`${apiBase}/api/admin/logout`, { method: "POST", headers: headers(), cache: "no-store" });
+    } catch {
+      // Clearing the browser token still ends this dashboard session locally.
+    }
+  }
+  state.token = "";
+  state.user = null;
+  state.staff = [];
+  sessionStorage.removeItem("cosmetic-house-admin-session");
+  state.orders = [];
+  state.users = [];
+  state.visits = [];
+  render();
+  setConnectionStatus("Disconnected. Enter your staff username and password, or the owner PIN, to reconnect.", "info");
+});
+
+
+document.querySelector("[data-admin-staff-create]")?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = new FormData(event.currentTarget);
+  const payload = Object.fromEntries(form.entries());
+  try {
+    const response = await fetch(`${apiBase}/api/admin/staff`, { method: "POST", headers: headers(), body: JSON.stringify(payload), cache: "no-store" });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.message || "Staff account could not be created.");
+    event.currentTarget.reset();
+    await loadStaffAccounts();
+    setConnectionStatus(`Created ${result.staff.username} as ${result.staff.role}.`, "success");
+  } catch (error) { alert(error.message); }
+});
+
+staffListEl?.addEventListener("click", async (event) => {
+  const button = event.target.closest("[data-staff-deactivate]");
+  if (!button || !confirm("Deactivate this staff account? Their next request will be denied.")) return;
+  try {
+    const response = await fetch(`${apiBase}/api/admin/staff/${encodeURIComponent(button.dataset.staffDeactivate)}`, {
+      method: "PUT", headers: headers(), body: JSON.stringify({ active: false }), cache: "no-store",
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.message || "Account could not be deactivated.");
+    await loadStaffAccounts();
+  } catch (error) { alert(error.message); }
 });
 
 document.querySelector("[data-admin-refresh]").addEventListener("click", fetchOrders);
@@ -335,6 +472,29 @@ document.querySelector("[data-manual-order]").addEventListener("submit", async (
   await fetchOrders();
 });
 
-pinInput.value = state.pin;
-fetchOrders();
+async function restoreAdminSession() {
+  if (!apiBase || !state.token) {
+    await fetchOrders();
+    return;
+  }
+  try {
+    const response = await fetch(`${apiBase}/api/admin/session`, {
+      headers: headers(),
+      cache: "no-store",
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok || !payload.user) throw new Error(payload.message || "Admin session expired.");
+    state.user = payload.user;
+    await fetchOrders();
+    if (state.user.role === "owner") await loadStaffAccounts();
+  } catch {
+    state.token = "";
+    state.user = null;
+    sessionStorage.removeItem("cosmetic-house-admin-session");
+    setConnectionStatus("Session expired. Sign in again using your account credentials.", "error");
+    render();
+  }
+}
+
+restoreAdminSession();
 if (apiBase) window.setInterval(fetchOrders, 60000);

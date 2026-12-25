@@ -82,6 +82,18 @@ Live connection steps:
 
 The bot now introduces itself as Sophia from Cosmetic House and supports greeting, budget product suggestions, routine guidance, brand/product matching, order prompts, delivery/payment replies, image guidance, and owner handoff for sensitive cases such as irritation, complaints, refunds, damaged items, payment proof, or order-status requests.
 
+## Shopify order webhook reconciliation
+
+The private order service accepts Shopify order webhooks at:
+
+`POST /webhooks/shopify/orders`
+
+Configure the webhook in Shopify Admin to send the `orders/create`, `orders/paid`, and `orders/updated` topics to that HTTPS endpoint. Use JSON as the webhook format and copy Shopify's webhook signing secret into the server environment variable `SHOPIFY_WEBHOOK_SECRET`. Never put this secret in browser JavaScript or commit a real secret to this repository.
+
+The handler verifies the `X-Shopify-Hmac-Sha256` header against the exact raw request body before parsing it. Invalid signatures are rejected. Verified events are reconciled idempotently using the `cosmetic_house_order_id` cart attribute when Shopify carries it into the order's `note_attributes`; otherwise the Shopify order ID is used as a stable fallback. Payment status is taken from Shopify's signed `financial_status` field. Repeated deliveries update the same order record rather than creating duplicates.
+
+The Shopify order ID attribute is attached by the storefront cart creation request. Confirm in a Shopify test order that the attribute appears in the resulting order's note attributes before relying on automatic matching. This code is not active on the live service until the updated server is deployed, the secret is configured, and the webhook is registered in Shopify. Test with Shopify's webhook delivery tool and inspect the server logs and admin dashboard before enabling operational use.
+
 ## OpenAI assistant production idea
 
 The current website includes the customer-facing assistant design and safe demo replies. A live version should send customer questions to your server, then your server calls OpenAI with rules such as:
@@ -195,3 +207,31 @@ After publishing:
 - Request bodies are size-limited; login, OTP, order, visit, and payment-start endpoints have basic rate limits.
 
 These controls are application-level hardening; verify the live hosting configuration and perform a fresh deployment before treating them as active on the public site.
+
+
+## Free SQLite database (staged; not active on production)
+
+The repository now includes a self-hosted SQLite database foundation. It requires no Supabase subscription and stores the database on the Node.js server's persistent disk.
+
+Files:
+
+- `scripts/database/schema.sql` - normalized customers, products, orders, order items, payments, invoices, staff, status history, stock movements and audit logs.
+- `scripts/database/migrate-json-to-sqlite.mjs` - JSON-to-SQLite migration utility with pre-migration JSON backups and a dry-run mode.
+- `scripts/database/migrate-json-to-sqlite.test.mjs` - migration and integrity tests.
+
+After installing dependencies on a compatible Node.js host:
+
+```bash
+npm install
+npm run db:dry-run
+```
+
+Review the counts and paths before running the actual migration:
+
+```bash
+npm run db:migrate
+```
+
+Set `DATABASE_FILE` to a location on persistent server storage before migration. Keep this file, its SQLite journal/WAL files, and the backup directory out of Git and public web roots. The migration utility creates `.pre-sqlite-backup` copies of the JSON source files and can be run repeatedly without duplicating order rows.
+
+**Current status:** schema and migration tooling are staged only. The existing backend still uses its current JSON/Supabase persistence path. Do not run the migration against production data or switch the live service until the persistent disk, runtime Node version, data backup, rollback plan and checkout/webhook regression tests are confirmed. PR #6 must remain unmerged and no production deployment is authorised by this documentation.

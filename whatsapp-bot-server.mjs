@@ -1,7 +1,16 @@
 import http from "node:http";
 import crypto from "node:crypto";
+import { evaluatePayhereNotification } from "./scripts/payment-safety.mjs";
+import { calculateDeliveryFee } from "./scripts/delivery-pricing.mjs";
+import { isDuplicateShopifyEvent, isSupportedShopifyOrderTopic, shopifyOrderReference, verifyShopifyWebhook } from "./scripts/shopify-webhook-safety.mjs";
+import { createAdminSessionManager } from "./scripts/admin-auth.mjs";
+import { adminRoleCan, hashStaffPassword, normalizeStaffUsername, publicStaffAccount, validateStaffRole, verifyStaffPassword } from "./scripts/staff-auth.mjs";
+import { createInvoicePdf, InvoiceFileStore } from "./scripts/invoice-pdf.mjs";
+import { unlink } from "node:fs/promises";
+import { resolve, join } from "node:path";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
+
 
 function loadEnvFile(file) {
   if (!existsSync(file)) return;
@@ -44,16 +53,24 @@ const siteOrigin = process.env.SITE_ORIGIN || "https://cosmetichouse.com.lk";
 const paymentPublicUrl = process.env.PAYMENT_PUBLIC_URL || "";
 const adminPin = String(process.env.ADMIN_PIN || "").trim();
 const metaAppSecret = String(process.env.META_APP_SECRET || "").trim();
+const shopifyWebhookSecret = String(process.env.SHOPIFY_WEBHOOK_SECRET || "").trim();
 const ordersFile = process.env.ORDERS_FILE || "data/orders.json";
 const usersFile = process.env.USERS_FILE || "data/users.json";
 const visitsFile = process.env.VISITS_FILE || "data/visits.json";
 const cartsFile = process.env.CARTS_FILE || "data/carts.json";
 const wishlistFile = process.env.WISHLIST_FILE || "data/wishlist.json";
+const staffAccountsFile = process.env.STAFF_ACCOUNTS_FILE || "data/staff-accounts.json";
 const resendApiKey = process.env.RESEND_API_KEY || "";
 const otpFromEmail = process.env.OTP_FROM_EMAIL || "Cosmetic House <onboarding@resend.dev>";
 const supabaseUrl = String(process.env.SUPABASE_URL || "").replace(/\/$/, "");
 const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
 const supabaseEnabled = Boolean(supabaseUrl && supabaseServiceRoleKey);
+const sqliteDatabaseFile = String(process.env.SQLITE_DATABASE_FILE || "").trim();
+const invoicesFile = process.env.INVOICES_FILE || "data/invoices.json";
+const invoiceDirectory = resolve(process.env.INVOICES_DIRECTORY || "data/invoices");
+const invoiceFiles = new InvoiceFileStore({ directory: invoiceDirectory });
+let invoices = [];
+let sqliteStore = null;
 const allowedOrigins = new Set(
   [
     siteOrigin,
@@ -69,11 +86,13 @@ const allowedOrigins = new Set(
 let catalog = [];
 let automationRules = {};
 const customerSessions = new Map();
+const adminSessions = createAdminSessionManager();
 let orders = [];
 let users = [];
 let visits = [];
 let carts = [];
 let wishlist = [];
+let staffAccounts = [];
 const authSessions = new Map();
 const requestBuckets = new Map();
 const otpSessions = new Map();
@@ -217,6 +236,10 @@ async function saveOrders() {
     await upsertRows("orders", orders.slice(0, 1000).map(orderRow));
     return;
   }
+  if (sqliteStore) {
+    sqliteStore.saveCollection("orders", orders.slice(0, 1000));
+    return;
+  }
   await mkdir(ordersFile.split("/").slice(0, -1).join("/") || ".", { recursive: true });
   await writeFile(ordersFile, JSON.stringify(orders.slice(0, 1000), null, 2));
 }
@@ -224,6 +247,10 @@ async function saveOrders() {
 async function saveUsers() {
   if (supabaseEnabled) {
     await upsertRows("users", users.slice(0, 5000).map(userRow));
+    return;
+  }
+  if (sqliteStore) {
+    sqliteStore.saveCollection("users", users.slice(0, 5000));
     return;
   }
   await mkdir(usersFile.split("/").slice(0, -1).join("/") || ".", { recursive: true });
@@ -235,6 +262,10 @@ async function saveVisits() {
     await upsertRows("visits", visits.slice(-10000).map(visitRow));
     return;
   }
+  if (sqliteStore) {
+    sqliteStore.saveCollection("visits", visits.slice(-10000));
+    return;
+  }
   await mkdir(visitsFile.split("/").slice(0, -1).join("/") || ".", { recursive: true });
   await writeFile(visitsFile, JSON.stringify(visits.slice(-10000), null, 2));
 }
@@ -242,6 +273,10 @@ async function saveVisits() {
 async function saveCarts() {
   if (supabaseEnabled) {
     await upsertRows("carts", carts.slice(0, 5000).map(cartRow));
+    return;
+  }
+  if (sqliteStore) {
+    sqliteStore.saveCollection("carts", carts.slice(0, 5000));
     return;
   }
   await mkdir(cartsFile.split("/").slice(0, -1).join("/") || ".", { recursive: true });
@@ -253,8 +288,89 @@ async function saveWishlist() {
     await upsertRows("wishlist", wishlist.slice(0, 10000).map(wishlistRow));
     return;
   }
+  if (sqliteStore) {
+    sqliteStore.saveCollection("wishlist", wishlist.slice(0, 10000));
+    return;
+  }
   await mkdir(wishlistFile.split("/").slice(0, -1).join("/") || ".", { recursive: true });
   await writeFile(wishlistFile, JSON.stringify(wishlist.slice(0, 10000), null, 2));
+}
+
+async function loadInvoices() {
+  invoices = await readJson(invoicesFile, []);
+  if (!Array.isArray(invoices)) invoices = [];
+}
+
+async function loadStaffAccounts() {
+  if (sqliteStore) {
+    staffAccounts = sqliteStore.db.prepare("SELECT id,username,email,password_hash,role,active,created_at,updated_at FROM staff_accounts ORDER BY username")
+      .all().map((row) => ({
+        id: String(row.id), username: row.username, email: row.email, passwordHash: row.password_hash,
+        role: row.role, active: Boolean(row.active), createdAt: row.created_at, updatedAt: row.updated_at,
+      }));
+    return;
+  }
+  const rows = await readJson(staffAccountsFile, []);
+  staffAccounts = Array.isArray(rows) ? rows : [];
+}
+
+async function saveStaffAccount(account) {
+  if (sqliteStore) {
+    sqliteStore.db.prepare(`
+      INSERT INTO staff_accounts(username,email,password_hash,role,active,created_at,updated_at)
+      VALUES(?,?,?,?,?,?,?)
+      ON CONFLICT(username) DO UPDATE SET email=excluded.email,password_hash=excluded.password_hash,
+        role=excluded.role,active=excluded.active,updated_at=excluded.updated_at
+    `).run(account.username, account.email, account.passwordHash, account.role, account.active ? 1 : 0,
+      account.createdAt, account.updatedAt);
+    const row = sqliteStore.db.prepare("SELECT id,username,email,password_hash,role,active,created_at,updated_at FROM staff_accounts WHERE username=?")
+      .get(account.username);
+    return { ...account, id: String(row.id), active: Boolean(row.active) };
+  }
+  const index = staffAccounts.findIndex((item) => String(item.id) === String(account.id) || item.username === account.username);
+  if (index >= 0) staffAccounts[index] = account;
+  else staffAccounts.unshift(account);
+  await mkdir(staffAccountsFile.split("/").slice(0, -1).join("/") || ".", { recursive: true });
+  const temporary = `${staffAccountsFile}.tmp`;
+  await writeFile(temporary, JSON.stringify(staffAccounts, null, 2), { mode: 0o600 });
+  await (await import("node:fs/promises")).rename(temporary, staffAccountsFile);
+  return account;
+}
+
+async function writeInvoiceManifest(rows) {
+  await mkdir(invoicesFile.split("/").slice(0, -1).join("/") || ".", { recursive: true });
+  const temporary = `${invoicesFile}.tmp`;
+  await writeFile(temporary, JSON.stringify(rows, null, 2), { mode: 0o600 });
+  await (await import("node:fs/promises")).rename(temporary, invoicesFile);
+}
+
+async function saveInvoiceRecord(invoice) {
+  if (sqliteStore) {
+    sqliteStore.saveInvoice(invoice);
+    const saved = sqliteStore.listInvoices().find((item) => item.invoiceNumber === invoice.invoiceNumber);
+    if (!saved) throw new Error("Invoice record could not be read after saving.");
+    return saved;
+  }
+  await mkdir(invoicesFile.split("/").slice(0, -1).join("/") || ".", { recursive: true });
+  if (invoices.some((item) => item.invoiceNumber === invoice.invoiceNumber)) {
+    throw new Error("An invoice with this number already exists.");
+  }
+  const saved = { ...invoice, id: crypto.randomUUID() };
+  const next = [saved, ...invoices];
+  await writeInvoiceManifest(next);
+  invoices = next;
+  return saved;
+}
+
+function publicInvoice(invoice) {
+  return {
+    id: String(invoice.id),
+    orderId: invoice.orderId,
+    invoiceNumber: invoice.invoiceNumber,
+    generatedAt: invoice.generatedAt,
+    updatedAt: invoice.updatedAt,
+    downloadUrl: `/api/admin/invoices/${encodeURIComponent(invoice.id)}/pdf`,
+  };
 }
 
 function safeEqual(left, right) {
@@ -278,9 +394,38 @@ function allowRate(request, key, limit = 12, windowMs = 60_000) {
   return true;
 }
 
-function authorizeAdmin(request) {
-  if (!adminPin || !allowRate(request, "admin-auth", 120, 15 * 60_000)) return false;
-  return safeEqual(request.headers["x-admin-pin"], adminPin);
+function adminSessionToken(request) {
+  const authorization = String(request.headers.authorization || "");
+  return authorization.startsWith("Bearer ") ? authorization.slice(7).trim() : "";
+}
+
+function getAdminSession(request) {
+  const token = adminSessionToken(request);
+  const session = adminSessions.get(token);
+  if (!session) return null;
+  if (session.role === "owner") return session;
+  const account = staffAccounts.find((item) => String(item.id) === String(session.accountId)
+    && item.active && item.username === session.username && item.role === session.role && item.passwordHash === session.credentialHash);
+  if (!account) {
+    adminSessions.revoke(token);
+    return null;
+  }
+  return session;
+}
+
+function authorizeAdmin(request, roles = ["owner", "manager", "staff"]) {
+  const session = getAdminSession(request);
+  return Boolean(session && roles.includes(session.role));
+}
+
+function requireAdminRole(request, roles, response, origin) {
+  if (authorizeAdmin(request, roles)) return true;
+  const authenticated = Boolean(adminSessions.get(adminSessionToken(request)));
+  sendJson(response, authenticated ? 403 : 401, {
+    ok: false,
+    message: authenticated ? "Your account does not have permission for this action." : "Admin session required.",
+  }, origin);
+  return false;
 }
 
 function issueCustomerSession(contact) {
@@ -301,19 +446,26 @@ function authorizeCustomer(request, contact) {
 }
 
 function cleanOrderItem(item) {
+  const rawPrice = Number(item?.price ?? 0);
+  if (!Number.isFinite(rawPrice) || rawPrice < 0 || rawPrice > 10000000) {
+    throw new Error("Enter a valid non-negative product price.");
+  }
   const quantity = Math.floor(Number(item?.quantity || 1));
+  if (!Number.isFinite(quantity) || quantity < 1 || quantity > 20) {
+    throw new Error("Order item quantity must be between 1 and 20.");
+  }
   return {
     name: String(item?.name || "").slice(0, 180),
     slug: String(item?.slug || "").slice(0, 120),
-    price: Math.max(0, Number(item?.price || 0)),
-    quantity: Number.isFinite(quantity) ? Math.min(20, Math.max(1, quantity)) : 1,
+    price: rawPrice,
+    quantity,
   };
 }
 
 function normalizeOrder(payload, source = "website") {
   const now = new Date().toISOString();
   const incomingItems = Array.isArray(payload.items) ? payload.items.map(cleanOrderItem).filter((item) => item.name) : [];
-  const trustedPricing = source === "website" || source === "card-checkout";
+  const trustedPricing = source === "website" || source === "website-shopify" || source === "card-checkout";
   const items = trustedPricing
     ? incomingItems.map((item) => {
         const product = catalog.find((entry) => entry.slug === item.slug);
@@ -322,9 +474,26 @@ function normalizeOrder(payload, source = "website") {
       })
     : incomingItems;
   if (!items.length) throw new Error("Cart is empty.");
+  if (source === "manual") {
+    const payment = String(payload.payment || payload.paymentMethod || "Cash on delivery");
+    if (!["Cash on delivery", "Bank transfer"].includes(payment)) {
+      throw new Error("Manual orders support Cash on delivery or Bank transfer only.");
+    }
+  }
   const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
-  const delivery = trustedPricing ? 450 : Math.max(0, Number(payload.delivery || 450));
-  const discount = trustedPricing ? 0 : Math.max(0, Number(payload.discount || 0));
+  if (!Number.isFinite(subtotal) || subtotal > 10000000) {
+    throw new Error("Order subtotal is outside the supported range.");
+  }
+  const rawDelivery = trustedPricing ? calculateDeliveryFee(subtotal) : Number(payload.delivery ?? 450);
+  const rawDiscount = trustedPricing ? 0 : Number(payload.discount ?? 0);
+  if (!Number.isFinite(rawDelivery) || rawDelivery < 0 || rawDelivery > 100000) {
+    throw new Error("Enter a valid delivery charge.");
+  }
+  if (!Number.isFinite(rawDiscount) || rawDiscount < 0 || rawDiscount > subtotal + rawDelivery) {
+    throw new Error("Enter a valid discount amount.");
+  }
+  const delivery = rawDelivery;
+  const discount = rawDiscount;
   const requestedId = String(payload.id || payload.orderId || "").slice(0, 48);
   const id = source === "manual" ? (requestedId || `CHLK-MANUAL-${Date.now()}`) : (requestedId && !orders.some((order) => order.id === requestedId) ? requestedId : `CHLK-${Date.now()}-${crypto.randomBytes(4).toString("hex")}`);
   return {
@@ -460,6 +629,8 @@ async function loadData() {
       visits = cloudVisits;
       carts = cloudCarts;
       wishlist = cloudWishlist;
+      await loadInvoices();
+      await loadStaffAccounts();
       try {
         await upsertRows("products", catalog.map(productRow));
       } catch (error) {
@@ -470,11 +641,49 @@ async function loadData() {
       console.warn("Supabase load failed, using local JSON fallback:", error.message);
     }
   }
+  if (sqliteDatabaseFile) {
+    const [nodeMajor, nodeMinor] = process.versions.node.split(".").map(Number);
+    if (nodeMajor < 22 || (nodeMajor === 22 && nodeMinor < 13)) {
+      throw new Error("SQLite persistence requires Node.js 22.13 or newer. Leave SQLITE_DATABASE_FILE unset to keep JSON storage.");
+    }
+    const { SQLiteStore } = await import("./scripts/database/sqlite-store.mjs");
+    const candidateStore = await new SQLiteStore({ databasePath: sqliteDatabaseFile }).open();
+    const legacyCollections = {
+      orders: await readJson(ordersFile, []),
+      users: await readJson(usersFile, []),
+      visits: await readJson(visitsFile, []),
+      carts: await readJson(cartsFile, []),
+      wishlist: await readJson(wishlistFile, []),
+    };
+    for (const [source, legacyRows] of Object.entries(legacyCollections)) {
+      const sqliteRows = candidateStore.loadCollection(source);
+      if (sqliteRows.length < legacyRows.length) {
+        candidateStore.close();
+        throw new Error(`SQLite is enabled but ${source} has fewer records than its JSON source. Run npm run db:migrate against a backup and verify the counts before enabling SQLite.`);
+      }
+    }
+    sqliteStore = candidateStore;
+    invoices = candidateStore.listInvoices();
+    if (rawCatalog.length) {
+      sqliteStore.saveCollection("products", catalog);
+    } else {
+      catalog = sqliteStore.loadCollection("products").filter((product) => product.name && product.price).map(sanitizeProduct);
+    }
+    orders = sqliteStore.loadCollection("orders");
+    users = sqliteStore.loadCollection("users");
+    visits = sqliteStore.loadCollection("visits");
+    carts = sqliteStore.loadCollection("carts");
+    wishlist = sqliteStore.loadCollection("wishlist");
+    await loadStaffAccounts();
+    return;
+  }
   orders = await readJson(ordersFile, []);
+  await loadInvoices();
   users = await readJson(usersFile, []);
   visits = await readJson(visitsFile, []);
   carts = await readJson(cartsFile, []);
   wishlist = await readJson(wishlistFile, []);
+  await loadStaffAccounts();
 }
 
 function productText(product) {
@@ -967,12 +1176,9 @@ function buildPayhereFields(payload, request) {
   const baseUrl = publicPaymentBase(request);
 
   return {
-    sandbox: payhereMode !== "live",
-    action: payhereCheckoutUrl(),
-    fields: {
+    payment: {
+      sandbox: payhereMode !== "live",
       merchant_id: payhereMerchantId,
-      return_url: `${siteOrigin}/#payment-success`,
-      cancel_url: `${siteOrigin}/#payment-cancelled`,
       notify_url: `${baseUrl}/payhere/notify`,
       order_id: orderId,
       items: items.map((item) => item.name).join(", ").slice(0, 255),
@@ -985,6 +1191,9 @@ function buildPayhereFields(payload, request) {
       address: String(customer.address || "").trim(),
       city: String(customer.city || "").trim(),
       country: "Sri Lanka",
+      delivery_address: String(customer.address || "").trim(),
+      delivery_city: String(customer.city || "").trim(),
+      delivery_country: "Sri Lanka",
       custom_1: JSON.stringify(items).slice(0, 255),
       custom_2: businessName,
       hash: payhereHash({ merchantId: payhereMerchantId, orderId, amount, currency }),
@@ -1014,7 +1223,7 @@ http
           apiConfigured: Boolean(accessToken && phoneNumberId),
           ownerNumberConfigured: Boolean(ownerNumber),
           payhereConfigured: Boolean(payhereMerchantId && payhereMerchantSecret),
-          database: supabaseEnabled ? "supabase" : "local-json",
+          database: supabaseEnabled ? "supabase" : sqliteStore ? "sqlite" : "local-json",
           payhereMode,
         },
         origin,
@@ -1046,10 +1255,7 @@ http
     }
 
     if (request.method === "GET" && url.pathname === "/api/visits") {
-      if (!authorizeAdmin(request)) {
-        sendJson(response, 401, { ok: false, message: "Admin PIN required." }, origin);
-        return;
-      }
+      if (!requireAdminRole(request, ["owner"], response, origin)) return;
       sendJson(response, 200, { ok: true, visits }, origin);
       return;
     }
@@ -1146,10 +1352,7 @@ http
     }
 
     if (request.method === "GET" && url.pathname === "/api/users") {
-      if (!authorizeAdmin(request)) {
-        sendJson(response, 401, { ok: false, message: "Admin PIN required." }, origin);
-        return;
-      }
+      if (!requireAdminRole(request, ["owner"], response, origin)) return;
       sendJson(response, 200, { ok: true, users: users.map(publicUser) }, origin);
       return;
     }
@@ -1306,12 +1509,220 @@ http
       return;
     }
 
-    if (request.method === "GET" && url.pathname === "/api/orders") {
-      if (!authorizeAdmin(request)) {
-        sendJson(response, 401, { ok: false, message: "Admin PIN required." }, origin);
+    if (request.method === "POST" && url.pathname === "/api/admin/login") {
+      if (!allowRate(request, "admin-login", 5, 15 * 60_000)) {
+        sendJson(response, 429, { ok: false, message: "Too many admin login attempts. Please try again later." }, origin);
         return;
       }
-      sendJson(response, 200, { ok: true, orders }, origin);
+      try {
+        const payload = JSON.parse((await readBody(request)) || "{}");
+        let session;
+        if (String(payload.pin || "").trim()) {
+          if (!adminPin || !safeEqual(String(payload.pin || "").trim(), adminPin)) {
+            sendJson(response, 401, { ok: false, message: "Incorrect owner PIN." }, origin);
+            return;
+          }
+          session = adminSessions.issue({ username: "owner", role: "owner" });
+        } else {
+          const username = normalizeStaffUsername(payload.username);
+          const account = staffAccounts.find((item) => item.username === username && item.active);
+          if (!account || !(await verifyStaffPassword(payload.password, account.passwordHash))) {
+            sendJson(response, 401, { ok: false, message: "Invalid username or password." }, origin);
+            return;
+          }
+          account.lastLoginAt = new Date().toISOString();
+          account.updatedAt = account.lastLoginAt;
+          if (sqliteStore) {
+            sqliteStore.db.prepare("UPDATE staff_accounts SET updated_at=? WHERE id=?").run(account.updatedAt, Number(account.id));
+          } else {
+            await mkdir(staffAccountsFile.split("/").slice(0, -1).join("/") || ".", { recursive: true });
+            const temporary = `${staffAccountsFile}.tmp`;
+            await writeFile(temporary, JSON.stringify(staffAccounts, null, 2), { mode: 0o600 });
+            await (await import("node:fs/promises")).rename(temporary, staffAccountsFile);
+          }
+          session = adminSessions.issue({ username: account.username, role: account.role, accountId: account.id, credentialHash: account.passwordHash });
+        }
+        sendJson(response, 200, {
+          ok: true,
+          token: session.token,
+          user: { username: session.username, role: session.role },
+          expiresAt: new Date(session.expiresAt).toISOString(),
+        }, origin);
+      } catch (error) {
+        sendJson(response, 400, { ok: false, message: error.message }, origin);
+      }
+      return;
+    }
+
+    if (request.method === "GET" && url.pathname === "/api/admin/session") {
+      const session = getAdminSession(request);
+      if (!session) { sendJson(response, 401, { ok: false, message: "Admin session expired." }, origin); return; }
+      sendJson(response, 200, { ok: true, user: { username: session.username, role: session.role, expiresAt: new Date(session.expiresAt).toISOString() } }, origin);
+      return;
+    }
+
+    if (url.pathname === "/api/admin/staff" && request.method === "GET") {
+      if (!requireAdminRole(request, ["owner"], response, origin)) return;
+      sendJson(response, 200, { ok: true, staff: staffAccounts.map(publicStaffAccount) }, origin);
+      return;
+    }
+
+    if (url.pathname === "/api/admin/staff" && request.method === "POST") {
+      if (!requireAdminRole(request, ["owner"], response, origin)) return;
+      if (!allowRate(request, "admin-staff-create", 10, 60_000)) {
+        sendJson(response, 429, { ok: false, message: "Too many staff account changes. Try again shortly." }, origin);
+        return;
+      }
+      try {
+        const payload = JSON.parse((await readBody(request)) || "{}");
+        const username = normalizeStaffUsername(payload.username);
+        if (staffAccounts.some((item) => item.username === username)) throw new Error("That username is already in use.");
+        const role = validateStaffRole(payload.role);
+        const email = String(payload.email || "").trim().slice(0, 160);
+        if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Enter a valid email address.");
+        const now = new Date().toISOString();
+        const account = {
+          id: crypto.randomUUID(), username, email, passwordHash: await hashStaffPassword(payload.password),
+          role, active: true, createdAt: now, updatedAt: now,
+        };
+        const saved = await saveStaffAccount(account);
+        const index = staffAccounts.findIndex((item) => item.username === username);
+        if (index >= 0) staffAccounts[index] = saved;
+        else staffAccounts.unshift(saved);
+        sendJson(response, 201, { ok: true, staff: publicStaffAccount(saved) }, origin);
+      } catch (error) {
+        sendJson(response, 400, { ok: false, message: error.message || "Staff account could not be created." }, origin);
+      }
+      return;
+    }
+
+    if (url.pathname.startsWith("/api/admin/staff/") && request.method === "PUT") {
+      if (!requireAdminRole(request, ["owner"], response, origin)) return;
+      try {
+        const id = decodeURIComponent(url.pathname.split("/").pop() || "");
+        const index = staffAccounts.findIndex((item) => String(item.id) === id);
+        if (index < 0) throw new Error("Staff account not found.");
+        const payload = JSON.parse((await readBody(request)) || "{}");
+        const current = staffAccounts[index];
+        const next = { ...current, updatedAt: new Date().toISOString() };
+        if (Object.hasOwn(payload, "active")) next.active = Boolean(payload.active);
+        if (Object.hasOwn(payload, "role")) next.role = validateStaffRole(payload.role);
+        if (Object.hasOwn(payload, "email")) {
+          next.email = String(payload.email || "").trim().slice(0, 160);
+          if (next.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(next.email)) throw new Error("Enter a valid email address.");
+        }
+        if (payload.password) next.passwordHash = await hashStaffPassword(payload.password);
+        const saved = await saveStaffAccount(next);
+        staffAccounts[index] = saved;
+        sendJson(response, 200, { ok: true, staff: publicStaffAccount(saved) }, origin);
+      } catch (error) {
+        sendJson(response, 400, { ok: false, message: error.message || "Staff account could not be updated." }, origin);
+      }
+      return;
+    }
+
+    if (request.method === "POST" && url.pathname === "/api/admin/logout") {
+      adminSessions.revoke(adminSessionToken(request));
+      sendJson(response, 200, { ok: true }, origin);
+      return;
+    }
+
+    if (url.pathname === "/api/admin/invoices" && request.method === "GET") {
+      if (!requireAdminRole(request, ["owner", "manager"], response, origin)) return;
+      sendJson(response, 200, { ok: true, invoices: invoices.map(publicInvoice) }, origin);
+      return;
+    }
+
+    if (url.pathname === "/api/admin/invoices" && request.method === "POST") {
+      if (!requireAdminRole(request, ["owner", "manager"], response, origin)) return;
+      if (!allowRate(request, "admin-invoice-create", 20, 60_000)) {
+        sendJson(response, 429, { ok: false, message: "Too many invoice requests. Please try again shortly." }, origin);
+        return;
+      }
+      let fileName = "";
+      try {
+        const payload = JSON.parse((await readBody(request)) || "{}");
+        const orderId = String(payload.orderId || "").trim().slice(0, 48);
+        const order = orders.find((item) => item.id === orderId);
+        if (!order) throw new Error("Order not found.");
+        const existing = invoices.find((item) => item.orderId === orderId);
+        if (existing) {
+          sendJson(response, 200, { ok: true, invoice: publicInvoice(existing), existing: true }, origin);
+          return;
+        }
+        const generatedAt = new Date().toISOString();
+        const suffix = crypto.randomBytes(5).toString("hex").toUpperCase();
+        const invoice = {
+          orderId,
+          invoiceNumber: `CHLK-${generatedAt.slice(0,10).replace(/-/g,"")}-${suffix}`,
+          generatedAt,
+          updatedAt: generatedAt,
+          fileName: `pending-${suffix}`,
+        };
+        const pdf = createInvoicePdf(invoice, order);
+        try {
+          fileName = await invoiceFiles.write(suffix, pdf);
+        } catch (fileError) {
+          if (fileError.code !== "EEXIST") throw fileError;
+          throw new Error("Invoice filename collision. Please retry.");
+        }
+        invoice.fileName = fileName;
+        const saved = await saveInvoiceRecord(invoice);
+        if (!invoices.some((item) => item.invoiceNumber === saved.invoiceNumber)) invoices.unshift(saved);
+        try {
+          const actor = adminSessions.get(adminSessionToken(request))?.username || "admin";
+          if (sqliteStore) sqliteStore.db.prepare("INSERT INTO audit_logs(actor,action,entity_type,entity_id,change_summary,created_at) VALUES(?,?,?,?,?,?)")
+            .run(actor, "invoice.created", "invoice", saved.id, `Created ${saved.invoiceNumber} for order ${orderId}`, generatedAt);
+        } catch (auditError) {
+          console.warn("Invoice audit entry could not be recorded:", auditError.message);
+        }
+        // Metadata is committed. Preserve the PDF even if response handling fails.
+        fileName = "";
+        sendJson(response, 201, { ok: true, invoice: publicInvoice(saved) }, origin);
+      } catch (error) {
+        if (fileName) {
+          try { await unlink(join(invoiceDirectory, fileName)); } catch {}
+        }
+        sendJson(response, 400, { ok: false, message: error.message || "Invoice could not be generated." }, origin);
+      }
+      return;
+    }
+
+    if (url.pathname.startsWith("/api/admin/invoices/") && url.pathname.endsWith("/pdf") && request.method === "GET") {
+      if (!requireAdminRole(request, ["owner", "manager"], response, origin)) return;
+      try {
+        const id = decodeURIComponent(url.pathname.split("/").at(-2) || "");
+        const invoice = invoices.find((item) => String(item.id) === id);
+        if (!invoice) {
+          sendJson(response, 404, { ok: false, message: "Invoice not found." }, origin);
+          return;
+        }
+        const pdf = await invoiceFiles.readFileName(invoice.fileName);
+        response.writeHead(200, {
+          "Content-Type": "application/pdf",
+          "Content-Length": pdf.length,
+          "Content-Disposition": `attachment; filename="${invoice.invoiceNumber}.pdf"`,
+          "Cache-Control": "private, no-store",
+          "X-Content-Type-Options": "nosniff",
+        });
+        response.end(pdf);
+      } catch (error) {
+        sendJson(response, 404, { ok: false, message: "Invoice PDF is unavailable. Check the configured persistent invoice directory." }, origin);
+      }
+      return;
+    }
+
+    if (request.method === "GET" && url.pathname === "/api/orders") {
+      if (!requireAdminRole(request, ["owner", "manager", "staff"], response, origin)) return;
+      const session = getAdminSession(request);
+      const visibleOrders = session.role === "staff" ? orders.map((order) => {
+        const customer = { ...(order.customer || {}) };
+        delete customer.email;
+        delete customer.locationLink;
+        const { notes, ...safeOrder } = order;
+        return { ...safeOrder, customer };
+      }) : orders;
+      sendJson(response, 200, { ok: true, orders: visibleOrders }, origin);
       return;
     }
 
@@ -1319,6 +1730,10 @@ http
       const contact = normalizeContact(url.searchParams.get("contact"));
       if (!contact) {
         sendJson(response, 400, { ok: false, message: "Customer contact is required." }, origin);
+        return;
+      }
+      if (!authorizeCustomer(request, contact)) {
+        sendJson(response, 401, { ok: false, message: "Sign in to view your order history." }, origin);
         return;
       }
       const customerOrders = orders.filter((order) => {
@@ -1338,11 +1753,9 @@ http
       try {
         const payload = JSON.parse((await readBody(request)) || "{}");
         const requestedSource = String(payload.source || "website");
-        if (requestedSource === "manual" && !authorizeAdmin(request)) {
-          sendJson(response, 401, { ok: false, message: "Admin PIN required for manual orders." }, origin);
-          return;
-        }
-        const order = normalizeOrder(payload, requestedSource === "manual" ? "manual" : "website");
+        if (requestedSource === "manual" && !requireAdminRole(request, ["owner", "manager", "staff"], response, origin)) return;
+        const allowedSource = requestedSource === "manual" ? "manual" : requestedSource === "website-shopify" ? "website-shopify" : "website";
+        const order = normalizeOrder(payload, allowedSource);
         upsertOrder(order);
         await saveOrders();
         if (ownerNumber && order.source !== "website-shopify") {
@@ -1365,21 +1778,114 @@ http
     }
 
     if (request.method === "PUT" && url.pathname.startsWith("/api/orders/")) {
-      if (!authorizeAdmin(request)) {
-        sendJson(response, 401, { ok: false, message: "Admin PIN required." }, origin);
-        return;
-      }
+      const actor = getAdminSession(request);
+      if (!actor || !requireAdminRole(request, ["owner", "manager", "staff"], response, origin)) return;
       try {
         const id = decodeURIComponent(url.pathname.split("/").pop() || "");
-        const payload = JSON.parse((await readBody(request)) || "{}");
+        const requested = JSON.parse((await readBody(request)) || "{}");
+        const allowedFields = actor.role === "owner" ? null : actor.role === "manager"
+          ? new Set(["status", "tracking", "notes", "activityText"])
+          : new Set(["status", "tracking", "activityText"]);
+        const payload = allowedFields ? Object.fromEntries(Object.entries(requested).filter(([key]) => allowedFields.has(key))) : requested;
+        if (payload.status && !["New Order", "Checkout Started", "Pending", "Confirmed", "Packed", "Dispatched", "Delivered", "Cancelled"].includes(payload.status)) {
+          throw new Error("Unsupported order status.");
+        }
         const index = orders.findIndex((order) => order.id === id);
         if (index < 0) throw new Error("Order not found.");
-        const activity = [...(orders[index].activity || []), { at: new Date().toISOString(), text: payload.activityText || "Order updated" }];
+        const activity = [...(orders[index].activity || []), { at: new Date().toISOString(), text: payload.activityText || "Order updated", actor: actor.username }];
         orders[index] = { ...orders[index], ...payload, id, updatedAt: new Date().toISOString(), activity };
         await saveOrders();
         sendJson(response, 200, { ok: true, order: orders[index] }, origin);
       } catch (error) {
         sendJson(response, 400, { ok: false, message: error.message }, origin);
+      }
+      return;
+    }
+
+    if (request.method === "POST" && url.pathname === "/webhooks/shopify/orders") {
+      const rawBody = await readBody(request);
+      const signature = String(request.headers["x-shopify-hmac-sha256"] || "");
+      const topic = String(request.headers["x-shopify-topic"] || "").toLowerCase();
+      const verified = verifyShopifyWebhook(rawBody, signature, shopifyWebhookSecret);
+      if (!verified) {
+        send(response, 401, "Invalid Shopify webhook signature");
+        return;
+      }
+      if (!isSupportedShopifyOrderTopic(topic)) {
+        send(response, 200, "Ignored");
+        return;
+      }
+      try {
+        const shopifyOrder = JSON.parse(rawBody || "{}");
+        const reference = shopifyOrderReference(shopifyOrder.note_attributes);
+        const shopifyId = String(shopifyOrder.id || "").trim();
+        if (!shopifyId) throw new Error("Shopify order ID is missing.");
+        const existing = reference
+          ? orders.find((order) => order.id === reference)
+          : orders.find((order) => order.shopifyOrderId === shopifyId);
+        if (existing?.shopifyOrderId && existing.shopifyOrderId !== shopifyId) {
+          send(response, 409, "Shopify order reference conflict");
+          return;
+        }
+        const eventId = String(request.headers["x-shopify-event-id"] || "").trim();
+        if (isDuplicateShopifyEvent(existing, eventId)) {
+          send(response, 200, "Already processed");
+          return;
+        }
+        const orderId = existing?.id || reference || `SHOPIFY-${shopifyId}`;
+        const financialStatus = String(shopifyOrder.financial_status || "").toLowerCase();
+        const paymentStatus = financialStatus === "paid" ? "Paid"
+          : financialStatus === "refunded" || financialStatus === "partially_refunded" ? "Refunded"
+          : financialStatus === "voided" ? "Voided" : "Pending";
+        const lineItems = (Array.isArray(shopifyOrder.line_items) ? shopifyOrder.line_items : []).map((item) => ({
+          name: String(item?.title || item?.name || "Shopify item").slice(0, 160),
+          slug: "",
+          price: Math.max(0, Number(item?.price || 0)),
+          quantity: Math.min(20, Math.max(1, Number(item?.quantity || 1))),
+        }));
+        const total = Math.max(0, Number(shopifyOrder.total_price || 0));
+        const now = new Date().toISOString();
+        const nextOrder = {
+          ...(existing || {}),
+          id: orderId,
+          source: "website-shopify",
+          shopifyOrderId: shopifyId,
+          shopifyOrderNumber: String(shopifyOrder.name || shopifyOrder.order_number || shopifyId).slice(0, 80),
+          status: financialStatus === "paid" ? "Confirmed" : financialStatus === "refunded" || financialStatus === "voided" ? "Cancelled" : "New Order",
+          paymentMethod: "Shopify",
+          paymentStatus,
+          customer: {
+            name: [shopifyOrder.customer?.first_name, shopifyOrder.customer?.last_name].filter(Boolean).join(" ") || existing?.customer?.name || "Shopify customer",
+            email: String(shopifyOrder.email || shopifyOrder.customer?.email || existing?.customer?.email || "").slice(0, 160),
+            phone: String(shopifyOrder.phone || shopifyOrder.customer?.phone || existing?.customer?.phone || "").slice(0, 80),
+            city: String(shopifyOrder.shipping_address?.city || existing?.customer?.city || "").slice(0, 120),
+            district: String(shopifyOrder.shipping_address?.province || existing?.customer?.district || "").slice(0, 120),
+            address: [shopifyOrder.shipping_address?.address1, shopifyOrder.shipping_address?.address2].filter(Boolean).join(", ").slice(0, 300) || existing?.customer?.address || "",
+            locationLink: existing?.customer?.locationLink || "",
+          },
+          items: lineItems.length ? lineItems : existing?.items || [],
+          subtotal: Math.max(0, Number(shopifyOrder.subtotal_price || total)),
+          delivery: Math.max(0, Number(shopifyOrder.total_shipping_price_set?.shop_money?.amount || 0)),
+          discount: Math.max(0, Number(shopifyOrder.total_discounts || 0)),
+          total,
+          tracking: existing?.tracking || "",
+          notes: [existing?.notes, `Shopify order ${shopifyOrder.name || shopifyId}`].filter(Boolean).join(" | ").slice(0, 500),
+          createdAt: existing?.createdAt || shopifyOrder.created_at || now,
+          updatedAt: now,
+          shopifyWebhookEventIds: [
+            ...new Set([...(existing?.shopifyWebhookEventIds || []), ...(eventId ? [eventId] : [])]),
+          ].slice(-100),
+          activity: [
+            ...(existing?.activity || []),
+            { at: now, text: `Verified Shopify webhook: ${topic} (${paymentStatus})` },
+          ].slice(-30),
+        };
+        upsertOrder(nextOrder);
+        await saveOrders();
+        send(response, 200, "OK");
+      } catch (error) {
+        console.error("Shopify order webhook processing failed:", error.message);
+        send(response, 400, "Invalid Shopify order payload");
       }
       return;
     }
@@ -1391,16 +1897,22 @@ http
       console.log("PayHere notification", { verified, paid, orderId: fields.order_id, amount: fields.payhere_amount });
       const orderIndex = orders.findIndex((order) => order.id === fields.order_id);
       const order = orderIndex >= 0 ? orders[orderIndex] : null;
-      const amountMatches = order && Number(fields.payhere_amount).toFixed(2) === Number(order.total).toFixed(2);
-      const currencyMatches = String(fields.payhere_currency || "") === "LKR";
-      const paymentConfirmed = Boolean(paid && amountMatches && currencyMatches);
-      if (verified && order) {
+      const decision = evaluatePayhereNotification({
+        verified,
+        statusCode: fields.status_code,
+        amount: fields.payhere_amount,
+        currency: fields.payhere_currency,
+        order,
+        existingPaymentStatus: order?.paymentStatus,
+      });
+      const paymentConfirmed = decision.paid;
+      if (decision.shouldUpdate && order) {
         order.paymentStatus = paymentConfirmed ? "Paid" : "Payment Failed";
-        order.status = paymentConfirmed ? "Confirmed" : order.status;
+        if (paymentConfirmed) order.status = "Confirmed";
         order.updatedAt = new Date().toISOString();
         order.activity = [
           ...(order.activity || []),
-          { at: new Date().toISOString(), text: paymentConfirmed ? "PayHere payment confirmed" : "PayHere callback amount or currency mismatch" },
+          { at: new Date().toISOString(), text: paymentConfirmed ? "PayHere payment confirmed" : `PayHere callback rejected: ${decision.reason}` },
         ];
         await saveOrders();
       }
