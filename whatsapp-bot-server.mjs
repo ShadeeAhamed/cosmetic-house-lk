@@ -4,6 +4,7 @@ import { evaluatePayhereNotification } from "./scripts/payment-safety.mjs";
 import { calculateDeliveryFee } from "./scripts/delivery-pricing.mjs";
 import { isDuplicateShopifyEvent, isSupportedShopifyOrderTopic, shopifyOrderReference, verifyShopifyWebhook } from "./scripts/shopify-webhook-safety.mjs";
 import { createAdminSessionManager } from "./scripts/admin-auth.mjs";
+import { adminRoleCan, hashStaffPassword, normalizeStaffUsername, publicStaffAccount, validateStaffRole, verifyStaffPassword } from "./scripts/staff-auth.mjs";
 import { createInvoicePdf, InvoiceFileStore } from "./scripts/invoice-pdf.mjs";
 import { unlink } from "node:fs/promises";
 import { resolve, join } from "node:path";
@@ -58,6 +59,7 @@ const usersFile = process.env.USERS_FILE || "data/users.json";
 const visitsFile = process.env.VISITS_FILE || "data/visits.json";
 const cartsFile = process.env.CARTS_FILE || "data/carts.json";
 const wishlistFile = process.env.WISHLIST_FILE || "data/wishlist.json";
+const staffAccountsFile = process.env.STAFF_ACCOUNTS_FILE || "data/staff-accounts.json";
 const resendApiKey = process.env.RESEND_API_KEY || "";
 const otpFromEmail = process.env.OTP_FROM_EMAIL || "Cosmetic House <onboarding@resend.dev>";
 const supabaseUrl = String(process.env.SUPABASE_URL || "").replace(/\/$/, "");
@@ -90,6 +92,7 @@ let users = [];
 let visits = [];
 let carts = [];
 let wishlist = [];
+let staffAccounts = [];
 const authSessions = new Map();
 const requestBuckets = new Map();
 const otpSessions = new Map();
@@ -312,6 +315,42 @@ async function loadInvoices() {
   if (!Array.isArray(invoices)) invoices = [];
 }
 
+async function loadStaffAccounts() {
+  if (sqliteStore) {
+    staffAccounts = sqliteStore.db.prepare("SELECT id,username,email,password_hash,role,active,created_at,updated_at FROM staff_accounts ORDER BY username")
+      .all().map((row) => ({
+        id: String(row.id), username: row.username, email: row.email, passwordHash: row.password_hash,
+        role: row.role, active: Boolean(row.active), createdAt: row.created_at, updatedAt: row.updated_at,
+      }));
+    return;
+  }
+  const rows = await readJson(staffAccountsFile, []);
+  staffAccounts = Array.isArray(rows) ? rows : [];
+}
+
+async function saveStaffAccount(account) {
+  if (sqliteStore) {
+    sqliteStore.db.prepare(`
+      INSERT INTO staff_accounts(username,email,password_hash,role,active,created_at,updated_at)
+      VALUES(?,?,?,?,?,?,?)
+      ON CONFLICT(username) DO UPDATE SET email=excluded.email,password_hash=excluded.password_hash,
+        role=excluded.role,active=excluded.active,updated_at=excluded.updated_at
+    `).run(account.username, account.email, account.passwordHash, account.role, account.active ? 1 : 0,
+      account.createdAt, account.updatedAt);
+    const row = sqliteStore.db.prepare("SELECT id,username,email,password_hash,role,active,created_at,updated_at FROM staff_accounts WHERE username=?")
+      .get(account.username);
+    return { ...account, id: String(row.id), active: Boolean(row.active) };
+  }
+  const index = staffAccounts.findIndex((item) => String(item.id) === String(account.id) || item.username === account.username);
+  if (index >= 0) staffAccounts[index] = account;
+  else staffAccounts.unshift(account);
+  await mkdir(staffAccountsFile.split("/").slice(0, -1).join("/") || ".", { recursive: true });
+  const temporary = `${staffAccountsFile}.tmp`;
+  await writeFile(temporary, JSON.stringify(staffAccounts, null, 2), { mode: 0o600 });
+  await (await import("node:fs/promises")).rename(temporary, staffAccountsFile);
+  return account;
+}
+
 async function writeInvoiceManifest(rows) {
   await mkdir(invoicesFile.split("/").slice(0, -1).join("/") || ".", { recursive: true });
   const temporary = `${invoicesFile}.tmp`;
@@ -390,9 +429,33 @@ function adminSessionToken(request) {
   return authorization.startsWith("Bearer ") ? authorization.slice(7).trim() : "";
 }
 
-function authorizeAdmin(request) {
-  const session = adminSessions.get(adminSessionToken(request));
-  return Boolean(session && ["owner", "manager", "staff"].includes(session.role));
+function getAdminSession(request) {
+  const token = adminSessionToken(request);
+  const session = adminSessions.get(token);
+  if (!session) return null;
+  if (session.role === "owner") return session;
+  const account = staffAccounts.find((item) => String(item.id) === String(session.accountId)
+    && item.active && item.username === session.username && item.role === session.role);
+  if (!account) {
+    adminSessions.revoke(token);
+    return null;
+  }
+  return session;
+}
+
+function authorizeAdmin(request, roles = ["owner", "manager", "staff"]) {
+  const session = getAdminSession(request);
+  return Boolean(session && roles.includes(session.role));
+}
+
+function requireAdminRole(request, roles, response, origin) {
+  if (authorizeAdmin(request, roles)) return true;
+  const authenticated = Boolean(adminSessions.get(adminSessionToken(request)));
+  sendJson(response, authenticated ? 403 : 401, {
+    ok: false,
+    message: authenticated ? "Your account does not have permission for this action." : "Admin session required.",
+  }, origin);
+  return false;
 }
 
 function issueCustomerSession(contact) {
@@ -575,6 +638,7 @@ async function loadData() {
       carts = cloudCarts;
       wishlist = cloudWishlist;
       await loadInvoices();
+      await loadStaffAccounts();
       try {
         await upsertRows("products", catalog.map(productRow));
       } catch (error) {
@@ -618,6 +682,7 @@ async function loadData() {
     visits = sqliteStore.loadCollection("visits");
     carts = sqliteStore.loadCollection("carts");
     wishlist = sqliteStore.loadCollection("wishlist");
+    await loadStaffAccounts();
     return;
   }
   orders = await readJson(ordersFile, []);
@@ -626,6 +691,7 @@ async function loadData() {
   visits = await readJson(visitsFile, []);
   carts = await readJson(cartsFile, []);
   wishlist = await readJson(wishlistFile, []);
+  await loadStaffAccounts();
 }
 
 function productText(product) {
@@ -1464,15 +1530,32 @@ http
       }
       try {
         const payload = JSON.parse((await readBody(request)) || "{}");
-        if (!adminPin) {
-          sendJson(response, 503, { ok: false, message: "Admin login is not configured on the server." }, origin);
-          return;
+        let session;
+        if (String(payload.pin || "").trim()) {
+          if (!adminPin || !safeEqual(String(payload.pin || "").trim(), adminPin)) {
+            sendJson(response, 401, { ok: false, message: "Incorrect owner PIN." }, origin);
+            return;
+          }
+          session = adminSessions.issue({ username: "owner", role: "owner" });
+        } else {
+          const username = normalizeStaffUsername(payload.username);
+          const account = staffAccounts.find((item) => item.username === username && item.active);
+          if (!account || !(await verifyStaffPassword(payload.password, account.passwordHash))) {
+            sendJson(response, 401, { ok: false, message: "Invalid username or password." }, origin);
+            return;
+          }
+          account.lastLoginAt = new Date().toISOString();
+          account.updatedAt = account.lastLoginAt;
+          if (sqliteStore) {
+            sqliteStore.db.prepare("UPDATE staff_accounts SET updated_at=? WHERE id=?").run(account.updatedAt, Number(account.id));
+          } else {
+            await mkdir(staffAccountsFile.split("/").slice(0, -1).join("/") || ".", { recursive: true });
+            const temporary = `${staffAccountsFile}.tmp`;
+            await writeFile(temporary, JSON.stringify(staffAccounts, null, 2), { mode: 0o600 });
+            await (await import("node:fs/promises")).rename(temporary, staffAccountsFile);
+          }
+          session = adminSessions.issue({ username: account.username, role: account.role, accountId: account.id });
         }
-        if (!safeEqual(String(payload.pin || "").trim(), adminPin)) {
-          sendJson(response, 401, { ok: false, message: "Incorrect Admin PIN." }, origin);
-          return;
-        }
-        const session = adminSessions.issue({ username: "owner", role: "owner" });
         sendJson(response, 200, {
           ok: true,
           token: session.token,
@@ -1482,6 +1565,13 @@ http
       } catch (error) {
         sendJson(response, 400, { ok: false, message: error.message }, origin);
       }
+      return;
+    }
+
+    if (request.method === "GET" && url.pathname === "/api/admin/session") {
+      const session = getAdminSession(request);
+      if (!session) { sendJson(response, 401, { ok: false, message: "Admin session expired." }, origin); return; }
+      sendJson(response, 200, { ok: true, user: { username: session.username, role: session.role, expiresAt: new Date(session.expiresAt).toISOString() } }, origin);
       return;
     }
 
