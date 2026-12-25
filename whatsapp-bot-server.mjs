@@ -514,9 +514,10 @@ async function loadData() {
       wishlist: await readJson(wishlistFile, []),
     };
     for (const [source, legacyRows] of Object.entries(legacyCollections)) {
-      if (legacyRows.length && candidateStore.loadCollection(source).length === 0) {
+      const sqliteRows = candidateStore.loadCollection(source);
+      if (sqliteRows.length < legacyRows.length) {
         candidateStore.close();
-        throw new Error(`SQLite is enabled but ${source} is empty while its JSON file contains records. Run npm run db:migrate against a backup before enabling SQLite.`);
+        throw new Error(`SQLite is enabled but ${source} has fewer records than its JSON source. Run npm run db:migrate against a backup and verify the counts before enabling SQLite.`);
       }
     }
     sqliteStore = candidateStore;
