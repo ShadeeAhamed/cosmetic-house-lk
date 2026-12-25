@@ -1263,10 +1263,7 @@ http
     }
 
     if (request.method === "GET" && url.pathname === "/api/visits") {
-      if (!authorizeAdmin(request)) {
-        sendJson(response, 401, { ok: false, message: "Admin PIN required." }, origin);
-        return;
-      }
+      if (!requireAdminRole(request, ["owner"], response, origin)) return;
       sendJson(response, 200, { ok: true, visits }, origin);
       return;
     }
@@ -1363,10 +1360,7 @@ http
     }
 
     if (request.method === "GET" && url.pathname === "/api/users") {
-      if (!authorizeAdmin(request)) {
-        sendJson(response, 401, { ok: false, message: "Admin PIN required." }, origin);
-        return;
-      }
+      if (!requireAdminRole(request, ["owner"], response, origin)) return;
       sendJson(response, 200, { ok: true, users: users.map(publicUser) }, origin);
       return;
     }
@@ -1642,10 +1636,7 @@ http
     }
 
     if (url.pathname === "/api/admin/invoices" && request.method === "GET") {
-      if (!authorizeAdmin(request)) {
-        sendJson(response, 401, { ok: false, message: "Admin session required." }, origin);
-        return;
-      }
+      if (!requireAdminRole(request, ["owner", "manager"], response, origin)) return;
       sendJson(response, 200, { ok: true, invoices: invoices.map(publicInvoice) }, origin);
       return;
     }
@@ -1736,10 +1727,7 @@ http
     }
 
     if (request.method === "GET" && url.pathname === "/api/orders") {
-      if (!authorizeAdmin(request)) {
-        sendJson(response, 401, { ok: false, message: "Admin PIN required." }, origin);
-        return;
-      }
+      if (!requireAdminRole(request, ["owner", "manager", "staff"], response, origin)) return;
       sendJson(response, 200, { ok: true, orders }, origin);
       return;
     }
@@ -1771,10 +1759,7 @@ http
       try {
         const payload = JSON.parse((await readBody(request)) || "{}");
         const requestedSource = String(payload.source || "website");
-        if (requestedSource === "manual" && !authorizeAdmin(request)) {
-          sendJson(response, 401, { ok: false, message: "Admin PIN required for manual orders." }, origin);
-          return;
-        }
+        if (requestedSource === "manual" && !requireAdminRole(request, ["owner", "manager", "staff"], response, origin)) return;
         const allowedSource = requestedSource === "manual" ? "manual" : requestedSource === "website-shopify" ? "website-shopify" : "website";
         const order = normalizeOrder(payload, allowedSource);
         upsertOrder(order);
@@ -1799,16 +1784,18 @@ http
     }
 
     if (request.method === "PUT" && url.pathname.startsWith("/api/orders/")) {
-      if (!authorizeAdmin(request)) {
-        sendJson(response, 401, { ok: false, message: "Admin PIN required." }, origin);
-        return;
-      }
+      const actor = getAdminSession(request);
+      if (!actor || !requireAdminRole(request, ["owner", "manager", "staff"], response, origin)) return;
       try {
         const id = decodeURIComponent(url.pathname.split("/").pop() || "");
-        const payload = JSON.parse((await readBody(request)) || "{}");
+        const requested = JSON.parse((await readBody(request)) || "{}");
+        const allowedFields = actor.role === "owner" ? null : actor.role === "manager"
+          ? new Set(["status", "tracking", "notes", "activityText"])
+          : new Set(["status", "tracking", "activityText"]);
+        const payload = allowedFields ? Object.fromEntries(Object.entries(requested).filter(([key]) => allowedFields.has(key))) : requested;
         const index = orders.findIndex((order) => order.id === id);
         if (index < 0) throw new Error("Order not found.");
-        const activity = [...(orders[index].activity || []), { at: new Date().toISOString(), text: payload.activityText || "Order updated" }];
+        const activity = [...(orders[index].activity || []), { at: new Date().toISOString(), text: payload.activityText || "Order updated", actor: actor.username }];
         orders[index] = { ...orders[index], ...payload, id, updatedAt: new Date().toISOString(), activity };
         await saveOrders();
         sendJson(response, 200, { ok: true, order: orders[index] }, origin);
