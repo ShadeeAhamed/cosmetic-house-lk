@@ -6,8 +6,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+# CI must be read-only. Product-page sync is validated in the runner; it must
+# never push generated changes back to a contributor branch from a PR workflow.
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   static-checks:
@@ -26,10 +28,9 @@ jobs:
       - name: Install dependencies
         run: npm install --ignore-scripts
 
-      - name: Sync static product SEO pages
+      - name: Validate synchronized product SEO pages
         if: github.event_name == 'pull_request' && github.head_ref == 'feat/cosmetic-house-premium-upgrade' && github.event.pull_request.head.repo.full_name == github.repository
         run: npm run sync:product-pages
-
 
       - name: Run storefront and database regression tests
         run: npm test
@@ -46,14 +47,3 @@ jobs:
         run: |
           find . -type f -name "*.sh" -not -path "./.git/*" -print0 \
             | xargs -0 -r -n1 bash -n
-
-      - name: Commit synced product SEO pages
-        if: github.event_name == 'pull_request' && github.head_ref == 'feat/cosmetic-house-premium-upgrade' && github.event.pull_request.head.repo.full_name == github.repository
-        run: |
-          if ! git diff --quiet -- products products.html; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add products/*.html products.html
-            git commit -m "chore(storefront): sync SEO product prices and payment notices"
-            git push origin "HEAD:${GITHUB_HEAD_REF}"
-          fi
