@@ -2,7 +2,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 
 function clean(value, max=180) { return String(value ?? "").replace(/[\\r\\n\\t]+/g," ").replace(/[^\\x20-\\x7e]/g,"?").slice(0,max); }
-function escapePdf(value) { return clean(value).replace(/\\\\/g,"\\\\\\\\").replace(/\\(/g,"\\\\(").replace(/\\)/g,"\\\\)"); }
+function escapePdf(value) { return clean(value).replace(/\\/g,"\\\\").replace(/\(/g,"\\(").replace(/\)/g,"\\)"); }
 function money(value) { return `LKR ${Number(value || 0).toLocaleString("en-LK",{maximumFractionDigits:2})}`; }
 
 export function createInvoicePdf(invoice, order) {
