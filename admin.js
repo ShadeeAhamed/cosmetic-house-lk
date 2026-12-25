@@ -139,7 +139,7 @@ async function fetchOrders() {
     state.visits = [];
     setConnectionStatus(
       error.message.toLowerCase().includes("session") || error.message.includes("PIN")
-        ? "Admin session expired or not connected. Enter the Admin PIN and select Connect again."
+        ? "Admin session expired or not connected. Sign in again with your credentials."
         : "Live order service unavailable. No live orders are being displayed; try Refresh again.",
       "error",
     );
@@ -218,7 +218,7 @@ function renderOrders() {
               </label>
               <div class="admin-order-actions">
                 ${isCheckoutLead ? "" : `<button type="button" data-save-order="${id}">Save update</button>`}
-                <button type="button" data-invoice-order="${id}">Invoice</button>
+                ${["owner", "manager"].includes(state.user?.role) ? `<button type="button" data-invoice-order="${id}">Invoice</button>` : ""}
                 <a href="https://wa.me/${phoneDigits}?text=${whatsappText}" target="_blank" rel="noreferrer">WhatsApp update</a>
               </div>
             </article>
@@ -232,6 +232,9 @@ function render() {
   renderStats();
   renderUsers();
   renderOrders();
+  if (staffPanel) staffPanel.hidden = state.user?.role !== "owner";
+  document.querySelectorAll("[data-admin-owner-only]").forEach((element) => { element.hidden = state.user?.role !== "owner"; });
+  renderStaff();
 }
 
 function renderUsers() {
@@ -279,7 +282,7 @@ async function updateOrder(id) {
     if (!response.ok) throw new Error("Update failed");
     await fetchOrders();
   } catch {
-    alert("Could not update server order. Check the admin PIN and server connection.");
+    alert("Could not update server order. Check your account permissions and server connection.");
   }
 }
 
@@ -336,9 +339,12 @@ document.querySelector("[data-admin-login]").addEventListener("submit", async (e
     const payload = await response.json().catch(() => ({}));
     if (!response.ok || !payload.token) throw new Error(payload.message || "Admin login failed.");
     state.token = payload.token;
+    state.user = payload.user || null;
     sessionStorage.setItem("cosmetic-house-admin-session", state.token);
     pinInput.value = "";
+    if (usernameInput) usernameInput.value = "";
     await fetchOrders();
+    if (state.user?.role === "owner") await loadStaffAccounts();
   } catch (error) {
     state.token = "";
     sessionStorage.removeItem("cosmetic-house-admin-session");
@@ -355,12 +361,14 @@ document.querySelector("[data-admin-logout]")?.addEventListener("click", async (
     }
   }
   state.token = "";
+  state.user = null;
+  state.staff = [];
   sessionStorage.removeItem("cosmetic-house-admin-session");
   state.orders = [];
   state.users = [];
   state.visits = [];
   render();
-  setConnectionStatus("Disconnected. Enter the Admin PIN to reconnect.", "info");
+  setConnectionStatus("Disconnected. Enter your staff username and password, or the owner PIN, to reconnect.", "info");
 });
 
 
@@ -390,7 +398,8 @@ staffListEl?.addEventListener("click", async (event) => {
     await loadStaffAccounts();
   } catch (error) { alert(error.message); }
 });
-\ndocument.querySelector("[data-admin-refresh]").addEventListener("click", fetchOrders);
+
+document.querySelector("[data-admin-refresh]").addEventListener("click", fetchOrders);
 searchInput.addEventListener("input", (event) => {
   state.search = event.target.value;
   renderOrders();
