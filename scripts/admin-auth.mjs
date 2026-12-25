@@ -8,7 +8,7 @@ export function createAdminSessionManager({
   const sessions = new Map();
 
   return {
-    issue({ username = "owner", role = "owner" } = {}) {
+    issue({ username = "owner", role = "owner", accountId = null, credentialHash = "" } = {}) {
       const issuedAt = now();
       for (const [existingToken, existingSession] of sessions) {
         if (existingSession.expiresAt <= issuedAt) sessions.delete(existingToken);
@@ -19,6 +19,8 @@ export function createAdminSessionManager({
         role: String(role).slice(0, 24),
         createdAt: issuedAt,
         expiresAt: issuedAt + ttlMs,
+        ...(accountId !== null ? { accountId: String(accountId) } : {}),
+        ...(credentialHash ? { credentialHash: String(credentialHash) } : {}),
       };
       sessions.set(token, session);
       return { token, ...session };
