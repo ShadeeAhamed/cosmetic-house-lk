@@ -4,6 +4,8 @@ import { evaluatePayhereNotification } from "./scripts/payment-safety.mjs";
 import { calculateDeliveryFee } from "./scripts/delivery-pricing.mjs";
 import { isDuplicateShopifyEvent, isSupportedShopifyOrderTopic, shopifyOrderReference, verifyShopifyWebhook } from "./scripts/shopify-webhook-safety.mjs";
 import { createAdminSessionManager } from "./scripts/admin-auth.mjs";
+import { createInvoicePdf, InvoiceFileStore } from "./scripts/invoice-pdf.mjs";
+import { unlink } from "node:fs/promises";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 
@@ -61,6 +63,9 @@ const supabaseUrl = String(process.env.SUPABASE_URL || "").replace(/\/$/, "");
 const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
 const supabaseEnabled = Boolean(supabaseUrl && supabaseServiceRoleKey);
 const sqliteDatabaseFile = String(process.env.SQLITE_DATABASE_FILE || "").trim();
+const invoicesFile = process.env.INVOICES_FILE || "data/invoices.json";
+const invoiceFiles = new InvoiceFileStore({ directory: process.env.INVOICES_DIRECTORY || "data/invoices" });
+let invoices = [];
 let sqliteStore = null;
 const allowedOrigins = new Set(
   [
@@ -286,6 +291,78 @@ async function saveWishlist() {
   await writeFile(wishlistFile, JSON.stringify(wishlist.slice(0, 10000), null, 2));
 }
 
+async function loadInvoices() {
+  if (supabaseEnabled) {
+    try {
+      const rows = await supabaseRequest("invoices?select=*&order=generated_at.desc&limit=5000", {
+        method: "GET", headers: { Prefer: "return=representation" },
+      });
+      invoices = (Array.isArray(rows) ? rows : []).map((row) => ({
+        id: String(row.id), orderId: row.order_id, invoiceNumber: row.invoice_number,
+        fileName: row.file_name || row.file_path || "", generatedAt: row.generated_at, updatedAt: row.updated_at,
+      }));
+      return;
+    } catch (error) {
+      console.warn("Supabase invoice load failed:", error.message);
+    }
+  }
+  if (sqliteStore) {
+    invoices = sqliteStore.listInvoices();
+    return;
+  }
+  invoices = await readJson(invoicesFile, []);
+  if (!Array.isArray(invoices)) invoices = [];
+}
+
+async function saveInvoiceRecord(invoice) {
+  if (supabaseEnabled) {
+    const rows = await supabaseRequest("invoices", {
+      method: "POST",
+      body: JSON.stringify([{
+        order_id: invoice.orderId,
+        invoice_number: invoice.invoiceNumber,
+        file_name: invoice.fileName,
+        file_path: invoice.fileName,
+        generated_at: invoice.generatedAt,
+        updated_at: invoice.updatedAt,
+      }]),
+    });
+    const row = Array.isArray(rows) ? rows[0] : null;
+    if (!row) throw new Error("Invoice record was not returned by Supabase.");
+    return { ...invoice, id: String(row.id) };
+  }
+  if (sqliteStore) {
+    sqliteStore.saveInvoice(invoice);
+    const saved = sqliteStore.listInvoices().find((item) => item.invoiceNumber === invoice.invoiceNumber);
+    if (!saved) throw new Error("Invoice record could not be read after saving.");
+    return saved;
+  }
+  await mkdir(invoicesFile.split("/").slice(0, -1).join("/") || ".", { recursive: true });
+  if (invoices.some((item) => item.invoiceNumber === invoice.invoiceNumber)) {
+    throw new Error("An invoice with this number already exists.");
+  }
+  const saved = { ...invoice, id: crypto.randomUUID() };
+  invoices.unshift(saved);
+  try {
+    await writeFile(invoicesFile, JSON.stringify(invoices, null, 2), { mode: 0o600 });
+  } catch (error) {
+    invoices = invoices.filter((item) => item.id !== saved.id);
+    throw error;
+  }
+  return saved;
+}
+
+function publicInvoice(invoice) {
+  return {
+    id: String(invoice.id),
+    orderId: invoice.orderId,
+    invoiceNumber: invoice.invoiceNumber,
+    generatedAt: invoice.generatedAt,
+    updatedAt: invoice.updatedAt,
+    downloadUrl: `/api/admin/invoices/${encodeURIComponent(invoice.id)}/pdf`,
+  };
+}
+
 function safeEqual(left, right) {
   const a = Buffer.from(String(left || ""));
   const b = Buffer.from(String(right || ""));
@@ -496,6 +573,7 @@ async function loadData() {
       visits = cloudVisits;
       carts = cloudCarts;
       wishlist = cloudWishlist;
+      await loadInvoices();
       try {
         await upsertRows("products", catalog.map(productRow));
       } catch (error) {
@@ -534,6 +612,7 @@ async function loadData() {
       catalog = sqliteStore.loadCollection("products").filter((product) => product.name && product.price).map(sanitizeProduct);
     }
     orders = sqliteStore.loadCollection("orders");
+    invoices = sqliteStore.listInvoices();
     users = sqliteStore.loadCollection("users");
     visits = sqliteStore.loadCollection("visits");
     carts = sqliteStore.loadCollection("carts");
@@ -541,6 +620,7 @@ async function loadData() {
     return;
   }
   orders = await readJson(ordersFile, []);
+  await loadInvoices();
   users = await readJson(usersFile, []);
   visits = await readJson(visitsFile, []);
   carts = await readJson(cartsFile, []);
@@ -1407,6 +1487,93 @@ http
     if (request.method === "POST" && url.pathname === "/api/admin/logout") {
       adminSessions.revoke(adminSessionToken(request));
       sendJson(response, 200, { ok: true }, origin);
+      return;
+    }
+
+    if (url.pathname === "/api/admin/invoices" && request.method === "GET") {
+      if (!authorizeAdmin(request)) {
+        sendJson(response, 401, { ok: false, message: "Admin session required." }, origin);
+        return;
+      }
+      sendJson(response, 200, { ok: true, invoices: invoices.map(publicInvoice) }, origin);
+      return;
+    }
+
+    if (url.pathname === "/api/admin/invoices" && request.method === "POST") {
+      if (!authorizeAdmin(request)) {
+        sendJson(response, 401, { ok: false, message: "Admin session required." }, origin);
+        return;
+      }
+      if (!allowRate(request, "admin-invoice-create", 20, 60_000)) {
+        sendJson(response, 429, { ok: false, message: "Too many invoice requests. Please try again shortly." }, origin);
+        return;
+      }
+      let fileName = "";
+      try {
+        const payload = JSON.parse((await readBody(request)) || "{}");
+        const orderId = String(payload.orderId || "").trim().slice(0, 48);
+        const order = orders.find((item) => item.id === orderId);
+        if (!order) throw new Error("Order not found.");
+        const existing = invoices.find((item) => item.orderId === orderId);
+        if (existing) {
+          sendJson(response, 200, { ok: true, invoice: publicInvoice(existing), existing: true }, origin);
+          return;
+        }
+        const generatedAt = new Date().toISOString();
+        const suffix = crypto.randomBytes(5).toString("hex").toUpperCase();
+        const invoice = {
+          orderId,
+          invoiceNumber: `CHLK-${generatedAt.slice(0,10).replace(/-/g,"")}-${suffix}`,
+          generatedAt,
+          updatedAt: generatedAt,
+          fileName: `pending-${suffix}`,
+        };
+        const pdf = createInvoicePdf(invoice, order);
+        fileName = await invoiceFiles.write(suffix, pdf);
+        invoice.fileName = fileName;
+        const saved = await saveInvoiceRecord(invoice);
+        invoices.unshift(saved);
+        try {
+          const actor = adminSessions.get(adminSessionToken(request))?.username || "admin";
+          if (sqliteStore) sqliteStore.db.prepare("INSERT INTO audit_logs(actor,action,entity_type,entity_id,change_summary,created_at) VALUES(?,?,?,?,?,?)")
+            .run(actor, "invoice.created", "invoice", saved.id, `Created ${saved.invoiceNumber} for order ${orderId}`, generatedAt);
+        } catch (auditError) {
+          console.warn("Invoice audit entry could not be recorded:", auditError.message);
+        }
+        sendJson(response, 201, { ok: true, invoice: publicInvoice(saved) }, origin);
+      } catch (error) {
+        if (fileName) {
+          try { await unlink(new URL(`file://${process.cwd()}/data/invoices/${fileName}`)); } catch {}
+        }
+        sendJson(response, 400, { ok: false, message: error.message || "Invoice could not be generated." }, origin);
+      }
+      return;
+    }
+
+    if (url.pathname.startsWith("/api/admin/invoices/") && url.pathname.endsWith("/pdf") && request.method === "GET") {
+      if (!authorizeAdmin(request)) {
+        sendJson(response, 401, { ok: false, message: "Admin session required." }, origin);
+        return;
+      }
+      try {
+        const id = decodeURIComponent(url.pathname.split("/").at(-2) || "");
+        const invoice = invoices.find((item) => String(item.id) === id);
+        if (!invoice) {
+          sendJson(response, 404, { ok: false, message: "Invoice not found." }, origin);
+          return;
+        }
+        const pdf = await invoiceFiles.read(String(invoice.fileName || "").replace(/\.pdf$/i, ""));
+        response.writeHead(200, {
+          "Content-Type": "application/pdf",
+          "Content-Length": pdf.length,
+          "Content-Disposition": `attachment; filename="${invoice.invoiceNumber}.pdf"`,
+          "Cache-Control": "private, no-store",
+          "X-Content-Type-Options": "nosniff",
+        });
+        response.end(pdf);
+      } catch (error) {
+        sendJson(response, 404, { ok: false, message: "Invoice PDF is unavailable. Check the configured persistent invoice directory." }, origin);
+      }
       return;
     }
 
