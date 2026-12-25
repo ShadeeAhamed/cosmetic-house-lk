@@ -5,6 +5,7 @@ import { calculateDeliveryFee } from "./scripts/delivery-pricing.mjs";
 import { isDuplicateShopifyEvent, isSupportedShopifyOrderTopic, shopifyOrderReference, verifyShopifyWebhook } from "./scripts/shopify-webhook-safety.mjs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
+import { SQLiteStore } from "./scripts/database/sqlite-store.mjs";
 
 function loadEnvFile(file) {
   if (!existsSync(file)) return;
@@ -58,6 +59,8 @@ const otpFromEmail = process.env.OTP_FROM_EMAIL || "Cosmetic House <onboarding@r
 const supabaseUrl = String(process.env.SUPABASE_URL || "").replace(/\/$/, "");
 const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
 const supabaseEnabled = Boolean(supabaseUrl && supabaseServiceRoleKey);
+const sqliteDatabaseFile = String(process.env.SQLITE_DATABASE_FILE || "").trim();
+let sqliteStore = null;
 const allowedOrigins = new Set(
   [
     siteOrigin,
@@ -221,6 +224,10 @@ async function saveOrders() {
     await upsertRows("orders", orders.slice(0, 1000).map(orderRow));
     return;
   }
+  if (sqliteStore) {
+    sqliteStore.saveCollection("orders", orders.slice(0, 1000));
+    return;
+  }
   await mkdir(ordersFile.split("/").slice(0, -1).join("/") || ".", { recursive: true });
   await writeFile(ordersFile, JSON.stringify(orders.slice(0, 1000), null, 2));
 }
@@ -228,6 +235,10 @@ async function saveOrders() {
 async function saveUsers() {
   if (supabaseEnabled) {
     await upsertRows("users", users.slice(0, 5000).map(userRow));
+    return;
+  }
+  if (sqliteStore) {
+    sqliteStore.saveCollection("users", users.slice(0, 5000));
     return;
   }
   await mkdir(usersFile.split("/").slice(0, -1).join("/") || ".", { recursive: true });
@@ -239,6 +250,10 @@ async function saveVisits() {
     await upsertRows("visits", visits.slice(-10000).map(visitRow));
     return;
   }
+  if (sqliteStore) {
+    sqliteStore.saveCollection("visits", visits.slice(-10000));
+    return;
+  }
   await mkdir(visitsFile.split("/").slice(0, -1).join("/") || ".", { recursive: true });
   await writeFile(visitsFile, JSON.stringify(visits.slice(-10000), null, 2));
 }
@@ -248,6 +263,10 @@ async function saveCarts() {
     await upsertRows("carts", carts.slice(0, 5000).map(cartRow));
     return;
   }
+  if (sqliteStore) {
+    sqliteStore.saveCollection("carts", carts.slice(0, 5000));
+    return;
+  }
   await mkdir(cartsFile.split("/").slice(0, -1).join("/") || ".", { recursive: true });
   await writeFile(cartsFile, JSON.stringify(carts.slice(0, 5000), null, 2));
 }
@@ -255,6 +274,10 @@ async function saveCarts() {
 async function saveWishlist() {
   if (supabaseEnabled) {
     await upsertRows("wishlist", wishlist.slice(0, 10000).map(wishlistRow));
+    return;
+  }
+  if (sqliteStore) {
+    sqliteStore.saveCollection("wishlist", wishlist.slice(0, 10000));
     return;
   }
   await mkdir(wishlistFile.split("/").slice(0, -1).join("/") || ".", { recursive: true });
@@ -475,6 +498,20 @@ async function loadData() {
     } catch (error) {
       console.warn("Supabase load failed, using local JSON fallback:", error.message);
     }
+  }
+  if (sqliteDatabaseFile) {
+    sqliteStore = await new SQLiteStore({ databasePath: sqliteDatabaseFile }).open();
+    if (rawCatalog.length) {
+      sqliteStore.saveCollection("products", catalog);
+    } else {
+      catalog = sqliteStore.loadCollection("products").filter((product) => product.name && product.price).map(sanitizeProduct);
+    }
+    orders = sqliteStore.loadCollection("orders");
+    users = sqliteStore.loadCollection("users");
+    visits = sqliteStore.loadCollection("visits");
+    carts = sqliteStore.loadCollection("carts");
+    wishlist = sqliteStore.loadCollection("wishlist");
+    return;
   }
   orders = await readJson(ordersFile, []);
   users = await readJson(usersFile, []);
@@ -1020,7 +1057,7 @@ http
           apiConfigured: Boolean(accessToken && phoneNumberId),
           ownerNumberConfigured: Boolean(ownerNumber),
           payhereConfigured: Boolean(payhereMerchantId && payhereMerchantSecret),
-          database: supabaseEnabled ? "supabase" : "local-json",
+          database: supabaseEnabled ? "supabase" : sqliteStore ? "sqlite" : "local-json",
           payhereMode,
         },
         origin,
