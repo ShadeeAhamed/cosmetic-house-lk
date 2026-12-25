@@ -1,0 +1,61 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtemp, rm } from "node:fs/promises";
+import { join } from "node:path";
+import { SQLiteStore } from "./sqlite-store.mjs";
+
+async function fixture() {
+  const root = await mkdtemp(join(process.env.TMPDIR || "/tmp", "chlk-store-"));
+  const store = new SQLiteStore({ databasePath: join(root, "data", "test.sqlite") });
+  await store.open();
+  return { root, store };
+}
+
+test("SQLite runtime adapter round-trips orders, customers and line items", async () => {
+  const f = await fixture();
+  try {
+    f.store.saveProducts([{ slug:"test-serum", name:"Test Serum", brand:"Test", price:2500 }]);
+    const orders = [{
+      id:"CHLK-STORE-001", source:"manual", status:"New Order", paymentStatus:"Pending",
+      paymentMethod:"Cash on delivery",
+      customer:{name:"Test Buyer",phone:"+94770000000",email:"buyer@example.com",city:"Colombo",district:"Western",address:"Test Road"},
+      items:[{slug:"test-serum",name:"Test Serum",price:2500,quantity:2}],
+      subtotal:5000,delivery:450,discount:0,total:5450,
+      createdAt:"2026-12-25T10:00:00.000Z",updatedAt:"2026-12-25T10:00:00.000Z"
+    }];
+    f.store.saveCollection("orders", orders);
+    assert.deepEqual(f.store.loadCollection("orders"), orders);
+    assert.equal(f.store.db.prepare("SELECT COUNT(*) AS n FROM customers").get().n, 1);
+    assert.equal(f.store.db.prepare("SELECT COUNT(*) AS n FROM order_items WHERE order_id=?").get("CHLK-STORE-001").n, 1);
+    assert.equal(f.store.db.prepare("SELECT total FROM orders WHERE id=?").get("CHLK-STORE-001").total, 5450);
+  } finally {
+    f.store.close();
+    await rm(f.root,{recursive:true,force:true});
+  }
+});
+
+test("legacy collections are transactionally replaced and preserved losslessly", async () => {
+  const f = await fixture();
+  try {
+    const first = [{id:"user-1",contact:"+94770000000",name:"Test Buyer",nested:{verified:true}}];
+    f.store.saveCollection("users", first);
+    assert.deepEqual(f.store.loadCollection("users"), first);
+    f.store.saveCollection("users", [{...first[0],name:"Updated Buyer"}]);
+    assert.deepEqual(f.store.loadCollection("users"), [{...first[0],name:"Updated Buyer"}]);
+    assert.equal(f.store.db.prepare("SELECT COUNT(*) AS n FROM legacy_records WHERE source='users'").get().n,1);
+  } finally {
+    f.store.close();
+    await rm(f.root,{recursive:true,force:true});
+  }
+});
+
+test("store refuses unknown collections and non-array writes", async () => {
+  const f = await fixture();
+  try {
+    assert.throws(() => f.store.loadCollection("payments"), /Unsupported SQLite collection/);
+    assert.throws(() => f.store.saveCollection("users", {}), /must be an array/);
+  } finally {
+    f.store.close();
+    await rm(f.root,{recursive:true,force:true});
+  }
+});
