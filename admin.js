@@ -118,20 +118,25 @@ async function fetchOrders() {
 
   setConnectionStatus("Connecting to the live order service...", "info");
   try {
-    const [ordersResponse, usersResponse, visitsResponse] = await Promise.all([
-      fetch(`${apiBase}/api/orders`, { headers: headers(), cache: "no-store" }),
-      fetch(`${apiBase}/api/users`, { headers: headers(), cache: "no-store" }),
-      fetch(`${apiBase}/api/visits`, { headers: headers(), cache: "no-store" }),
-    ]);
+    const ordersResponse = await fetch(`${apiBase}/api/orders`, { headers: headers(), cache: "no-store" });
     const ordersPayload = await ordersResponse.json().catch(() => ({}));
-    const usersPayload = await usersResponse.json().catch(() => ({}));
-    const visitsPayload = await visitsResponse.json().catch(() => ({}));
     if (!ordersResponse.ok) {
-      throw new Error(ordersPayload.message || (ordersResponse.status === 401 ? "Admin PIN was rejected." : "Could not load live orders."));
+      throw new Error(ordersPayload.message || "Could not load live orders.");
     }
     state.orders = ordersPayload.orders || [];
-    state.users = usersResponse.ok ? usersPayload.users || [] : [];
-    state.visits = visitsResponse.ok ? visitsPayload.visits || [] : [];
+    if (state.user?.role === "owner") {
+      const [usersResponse, visitsResponse] = await Promise.all([
+        fetch(`${apiBase}/api/users`, { headers: headers(), cache: "no-store" }),
+        fetch(`${apiBase}/api/visits`, { headers: headers(), cache: "no-store" }),
+      ]);
+      const usersPayload = await usersResponse.json().catch(() => ({}));
+      const visitsPayload = await visitsResponse.json().catch(() => ({}));
+      state.users = usersResponse.ok ? usersPayload.users || [] : [];
+      state.visits = visitsResponse.ok ? visitsPayload.visits || [] : [];
+    } else {
+      state.users = [];
+      state.visits = [];
+    }
     setConnectionStatus(`Connected to live orders. Last refreshed ${new Date().toLocaleTimeString("en-LK")}.`, "success");
   } catch (error) {
     state.orders = [];
