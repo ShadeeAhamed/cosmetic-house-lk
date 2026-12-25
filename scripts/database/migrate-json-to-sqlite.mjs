@@ -27,13 +27,14 @@ async function readArray(file) {
 }
 
 function legacyRecordKey(source, row) {
-  const explicit = row?.id || row?.contact || row?.email || row?.phone;
-  if (explicit) return safeString(explicit, 220).trim();
   if (source === "wishlist") {
+    if (row?.id) return safeString(row.id, 220).trim();
     const contact = safeString(row?.customerContact || row?.contact || "", 160).trim();
     const product = safeString(row?.productId || row?.slug || row?.product?.slug || "", 160).trim();
     if (contact || product) return `${contact}:${product}`.slice(0, 220);
   }
+  const explicit = row?.id || row?.contact || row?.email || row?.phone;
+  if (explicit) return safeString(explicit, 220).trim();
   const stable = JSON.stringify(row ?? {});
   return createHash("sha256").update(`${source}:${stable}`).digest("hex");
 }
