@@ -28,3 +28,4 @@ data/*.sqlite-*
 data/*.db
 data/backups/
 invoices/
+data/invoices/
