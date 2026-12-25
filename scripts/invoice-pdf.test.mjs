@@ -20,10 +20,11 @@ test("creates a readable PDF with Cosmetic House invoice content and magenta acc
   const header=pdf.subarray(0,8).toString("ascii");
   assert.equal(header,"%PDF-1.4");
   const source=pdf.toString("latin1");
-  assert.match(source,/COSMETIC HOUSE LK/);
-  assert.match(source,/CHLK-20261225-ABC123/);
-  assert.match(source,/Hydrating Serum/);
-  assert.match(source,/5450/);
+  const stream=source.slice(source.indexOf("stream\\n"), source.indexOf("endstream"));
+  assert.match(stream,/COSMETIC HOUSE LK/);
+  assert.match(stream,/CHLK-20261225-ABC123/);
+  assert.match(stream,/Hydrating Serum/);
+  assert.match(stream,/5450/);
   assert.match(source,/0\.95 0\.08 0\.55/);
   assert.match(source,/%%EOF/);
 });
