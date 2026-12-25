@@ -141,3 +141,17 @@ CREATE TABLE IF NOT EXISTS audit_logs (
   created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_audit_entity ON audit_logs(entity_type, entity_id, created_at);
+
+
+-- Preserve existing JSON-backed customer accounts and activity until a dedicated
+-- runtime adapter is introduced. These records are intentionally lossless snapshots.
+CREATE TABLE IF NOT EXISTS legacy_records (
+  source TEXT NOT NULL CHECK(source IN ('users','visits','carts','wishlist')),
+  record_key TEXT NOT NULL,
+  payload_json TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY(source, record_key)
+);
+CREATE INDEX IF NOT EXISTS idx_legacy_records_source_updated
+  ON legacy_records(source, updated_at DESC);
