@@ -6,6 +6,8 @@ const state = {
   orders: [],
   users: [],
   visits: [],
+  staff: [],
+  user: null,
   search: "",
   status: "",
 };
@@ -14,6 +16,9 @@ const ordersEl = document.querySelector("[data-admin-orders]");
 const statsEl = document.querySelector("[data-admin-stats]");
 const usersEl = document.querySelector("[data-admin-users]");
 const pinInput = document.querySelector("[data-admin-pin]");
+const usernameInput = document.querySelector("[data-admin-username]");
+const staffPanel = document.querySelector("[data-admin-staff-panel]");
+const staffListEl = document.querySelector("[data-admin-staff-list]");
 const searchInput = document.querySelector("[data-admin-search]");
 const statusFilter = document.querySelector("[data-admin-status-filter]");
 const connectionEl = document.querySelector("[data-admin-connection]");
@@ -79,6 +84,26 @@ function localVisits() {
   } catch {
     return [];
   }
+}
+
+ 
+async function loadStaffAccounts() {
+  if (state.user?.role !== "owner" || !apiBase) return;
+  const response = await fetch(`${apiBase}/api/admin/staff`, { headers: headers(), cache: "no-store" });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(payload.message || "Could not load staff accounts.");
+  state.staff = payload.staff || [];
+  renderStaff();
+}
+
+function renderStaff() {
+  if (!staffListEl || state.user?.role !== "owner") return;
+  staffListEl.innerHTML = state.staff.length ? state.staff.map((account) => `
+    <article class="admin-customer-card">
+      <div><strong>${escapeHtml(account.username)}</strong><span>${escapeHtml(account.email || "No email")}</span></div>
+      <small>${escapeHtml(account.role)} · ${account.active ? "Active" : "Deactivated"}</small>
+      ${account.active ? `<button type="button" data-staff-deactivate="${escapeHtml(account.id)}">Deactivate</button>` : ""}
+    </article>`).join("") : '<p class="cart-note">No staff accounts created yet.</p>';
 }
 
 async function fetchOrders() {
@@ -305,7 +330,7 @@ document.querySelector("[data-admin-login]").addEventListener("submit", async (e
     const response = await fetch(`${apiBase}/api/admin/login`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ pin }),
+      body: JSON.stringify({ pin: usernameInput?.value.trim() ? "" : pin, username: usernameInput?.value.trim() || "", password: usernameInput?.value.trim() ? pin : "" }),
       cache: "no-store",
     });
     const payload = await response.json().catch(() => ({}));
@@ -338,7 +363,34 @@ document.querySelector("[data-admin-logout]")?.addEventListener("click", async (
   setConnectionStatus("Disconnected. Enter the Admin PIN to reconnect.", "info");
 });
 
-document.querySelector("[data-admin-refresh]").addEventListener("click", fetchOrders);
+
+document.querySelector("[data-admin-staff-create]")?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = new FormData(event.currentTarget);
+  const payload = Object.fromEntries(form.entries());
+  try {
+    const response = await fetch(`${apiBase}/api/admin/staff`, { method: "POST", headers: headers(), body: JSON.stringify(payload), cache: "no-store" });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.message || "Staff account could not be created.");
+    event.currentTarget.reset();
+    await loadStaffAccounts();
+    setConnectionStatus(`Created ${result.staff.username} as ${result.staff.role}.`, "success");
+  } catch (error) { alert(error.message); }
+});
+
+staffListEl?.addEventListener("click", async (event) => {
+  const button = event.target.closest("[data-staff-deactivate]");
+  if (!button || !confirm("Deactivate this staff account? Their next request will be denied.")) return;
+  try {
+    const response = await fetch(`${apiBase}/api/admin/staff/${encodeURIComponent(button.dataset.staffDeactivate)}`, {
+      method: "PUT", headers: headers(), body: JSON.stringify({ active: false }), cache: "no-store",
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.message || "Account could not be deactivated.");
+    await loadStaffAccounts();
+  } catch (error) { alert(error.message); }
+});
+\ndocument.querySelector("[data-admin-refresh]").addEventListener("click", fetchOrders);
 searchInput.addEventListener("input", (event) => {
   state.search = event.target.value;
   renderOrders();
