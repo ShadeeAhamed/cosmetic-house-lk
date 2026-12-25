@@ -1642,10 +1642,7 @@ http
     }
 
     if (url.pathname === "/api/admin/invoices" && request.method === "POST") {
-      if (!authorizeAdmin(request)) {
-        sendJson(response, 401, { ok: false, message: "Admin session required." }, origin);
-        return;
-      }
+      if (!requireAdminRole(request, ["owner", "manager"], response, origin)) return;
       if (!allowRate(request, "admin-invoice-create", 20, 60_000)) {
         sendJson(response, 429, { ok: false, message: "Too many invoice requests. Please try again shortly." }, origin);
         return;
