@@ -77,7 +77,7 @@ The admin dashboard invoice action now creates a server-generated PDF and downlo
 - `GET /api/admin/invoices` lists invoice metadata for the authenticated admin.
 - `GET /api/admin/invoices/:id/pdf` returns the PDF as an attachment and requires an admin bearer session.
 - Invoice number uniqueness is enforced in SQLite by the existing unique constraint and in JSON mode by a duplicate check.
-- SQLite invoice metadata is stored in the `invoices` table. JSON mode uses `INVOICES_FILE` (default `data/invoices.json`). Supabase mode expects an `invoices` table with `id`, `order_id`, `invoice_number`, `file_name`, `file_path`, `generated_at`, and `updated_at` columns; the server keeps file bytes on its own disk.
+- SQLite invoice metadata is stored in the `invoices` table. JSON and Supabase deployments use `INVOICES_FILE` (default `data/invoices.json`) as the invoice manifest until a compatible Supabase invoice table adapter is added. PDF file bytes are stored on the backend disk.
 - PDF files are stored under `INVOICES_DIRECTORY` (default `data/invoices`). This directory must be private and on a durable persistent volume. Back it up together with the database/metadata. Do not use an ephemeral serverless filesystem.
 - Files are named only from server-generated random IDs. Download routes accept record IDs, never client-supplied paths. The PDF response is private/no-store and marked as an attachment.
 - Deployments that use Supabase or JSON must preserve the invoice directory between restarts. SQLite mode also needs its persistent SQLite file and invoice directory. A missing PDF file does not cause the server to regenerate or overwrite it silently; the admin is told the file is unavailable.
