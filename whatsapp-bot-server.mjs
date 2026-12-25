@@ -446,12 +446,19 @@ function authorizeCustomer(request, contact) {
 }
 
 function cleanOrderItem(item) {
+  const rawPrice = Number(item?.price ?? 0);
+  if (!Number.isFinite(rawPrice) || rawPrice < 0 || rawPrice > 10000000) {
+    throw new Error("Enter a valid non-negative product price.");
+  }
   const quantity = Math.floor(Number(item?.quantity || 1));
+  if (!Number.isFinite(quantity) || quantity < 1 || quantity > 20) {
+    throw new Error("Order item quantity must be between 1 and 20.");
+  }
   return {
     name: String(item?.name || "").slice(0, 180),
     slug: String(item?.slug || "").slice(0, 120),
-    price: Math.max(0, Number(item?.price || 0)),
-    quantity: Number.isFinite(quantity) ? Math.min(20, Math.max(1, quantity)) : 1,
+    price: rawPrice,
+    quantity,
   };
 }
 
@@ -467,11 +474,26 @@ function normalizeOrder(payload, source = "website") {
       })
     : incomingItems;
   if (!items.length) throw new Error("Cart is empty.");
+  if (source === "manual") {
+    const payment = String(payload.payment || payload.paymentMethod || "Cash on delivery");
+    if (!["Cash on delivery", "Bank transfer"].includes(payment)) {
+      throw new Error("Manual orders support Cash on delivery or Bank transfer only.");
+    }
+  }
   const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
-  const delivery = trustedPricing
-    ? calculateDeliveryFee(subtotal)
-    : Math.max(0, Number(payload.delivery ?? 450));
-  const discount = trustedPricing ? 0 : Math.max(0, Number(payload.discount || 0));
+  if (!Number.isFinite(subtotal) || subtotal > 10000000) {
+    throw new Error("Order subtotal is outside the supported range.");
+  }
+  const rawDelivery = trustedPricing ? calculateDeliveryFee(subtotal) : Number(payload.delivery ?? 450);
+  const rawDiscount = trustedPricing ? 0 : Number(payload.discount ?? 0);
+  if (!Number.isFinite(rawDelivery) || rawDelivery < 0 || rawDelivery > 100000) {
+    throw new Error("Enter a valid delivery charge.");
+  }
+  if (!Number.isFinite(rawDiscount) || rawDiscount < 0 || rawDiscount > subtotal + rawDelivery) {
+    throw new Error("Enter a valid discount amount.");
+  }
+  const delivery = rawDelivery;
+  const discount = rawDiscount;
   const requestedId = String(payload.id || payload.orderId || "").slice(0, 48);
   const id = source === "manual" ? (requestedId || `CHLK-MANUAL-${Date.now()}`) : (requestedId && !orders.some((order) => order.id === requestedId) ? requestedId : `CHLK-${Date.now()}-${crypto.randomBytes(4).toString("hex")}`);
   return {
