@@ -36,13 +36,14 @@ function customerFor(order) {
 }
 
 function stableLegacyKey(source, row) {
-  const direct = row?.id || row?.contact || row?.email || row?.phone;
-  if (direct) return text(direct, 220).trim();
   if (source === "wishlist") {
+    if (row?.id) return text(row.id, 220).trim();
     const contact = text(row?.customerContact || row?.contact, 160).trim();
     const product = text(row?.productId || row?.slug || row?.product?.slug, 160).trim();
     if (contact || product) return `${contact}:${product}`.slice(0, 220);
   }
+  const direct = row?.id || row?.contact || row?.email || row?.phone;
+  if (direct) return text(direct, 220).trim();
   return `row:${Buffer.from(json(row)).toString("base64url").slice(0, 210)}`;
 }
 
