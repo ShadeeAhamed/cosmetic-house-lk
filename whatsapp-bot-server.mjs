@@ -1697,10 +1697,7 @@ http
     }
 
     if (url.pathname.startsWith("/api/admin/invoices/") && url.pathname.endsWith("/pdf") && request.method === "GET") {
-      if (!authorizeAdmin(request)) {
-        sendJson(response, 401, { ok: false, message: "Admin session required." }, origin);
-        return;
-      }
+      if (!requireAdminRole(request, ["owner", "manager"], response, origin)) return;
       try {
         const id = decodeURIComponent(url.pathname.split("/").at(-2) || "");
         const invoice = invoices.find((item) => String(item.id) === id);
