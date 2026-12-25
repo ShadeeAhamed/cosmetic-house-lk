@@ -5,7 +5,7 @@ import { calculateDeliveryFee } from "./scripts/delivery-pricing.mjs";
 import { isDuplicateShopifyEvent, isSupportedShopifyOrderTopic, shopifyOrderReference, verifyShopifyWebhook } from "./scripts/shopify-webhook-safety.mjs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
-import { SQLiteStore } from "./scripts/database/sqlite-store.mjs";
+
 
 function loadEnvFile(file) {
   if (!existsSync(file)) return;
@@ -500,7 +500,26 @@ async function loadData() {
     }
   }
   if (sqliteDatabaseFile) {
-    sqliteStore = await new SQLiteStore({ databasePath: sqliteDatabaseFile }).open();
+    const [nodeMajor, nodeMinor] = process.versions.node.split(".").map(Number);
+    if (nodeMajor < 22 || (nodeMajor === 22 && nodeMinor < 13)) {
+      throw new Error("SQLite persistence requires Node.js 22.13 or newer. Leave SQLITE_DATABASE_FILE unset to keep JSON storage.");
+    }
+    const { SQLiteStore } = await import("./scripts/database/sqlite-store.mjs");
+    const candidateStore = await new SQLiteStore({ databasePath: sqliteDatabaseFile }).open();
+    const legacyCollections = {
+      orders: await readJson(ordersFile, []),
+      users: await readJson(usersFile, []),
+      visits: await readJson(visitsFile, []),
+      carts: await readJson(cartsFile, []),
+      wishlist: await readJson(wishlistFile, []),
+    };
+    for (const [source, legacyRows] of Object.entries(legacyCollections)) {
+      if (legacyRows.length && candidateStore.loadCollection(source).length === 0) {
+        candidateStore.close();
+        throw new Error(`SQLite is enabled but ${source} is empty while its JSON file contains records. Run npm run db:migrate against a backup before enabling SQLite.`);
+      }
+    }
+    sqliteStore = candidateStore;
     if (rawCatalog.length) {
       sqliteStore.saveCollection("products", catalog);
     } else {
