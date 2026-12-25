@@ -88,7 +88,7 @@ The PDF uses a clean black/white layout and the existing magenta accent. It does
 
 1. Back up the active order store and confirm the server has a private durable volume.
 2. Set `INVOICES_DIRECTORY` to a directory on that durable volume (and `INVOICES_FILE` when using JSON metadata).
-3. For Supabase metadata, create the columns listed above and grant the service role insert/select access.
+3. For JSON/Supabase deployments, keep the invoice manifest file and PDF directory on private persistent storage; no Supabase invoice table is required by the current adapter.
 4. Deploy only after reviewing this draft PR and confirming the Node backend and persistent volume configuration.
 5. Test an existing non-production order, then verify create, repeat-create (same invoice number), listing, authenticated download, unauthorized 401, and restart persistence.
 6. Do not turn on SQLite or move existing production records as part of invoice activation. Database cutover remains a separate, explicitly approved operation.
