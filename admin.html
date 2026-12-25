@@ -17,8 +17,12 @@
         </div>
         <form class="admin-login" data-admin-login>
           <label>
-            <span>Admin PIN</span>
-            <input type="password" data-admin-pin autocomplete="current-password" placeholder="Enter admin PIN" />
+            <span>Staff username (leave blank for owner PIN)</span>
+            <input type="text" data-admin-username autocomplete="username" placeholder="Enter staff username" />
+          </label>
+          <label>
+            <span>Password / owner PIN</span>
+            <input type="password" data-admin-pin data-admin-password autocomplete="current-password" placeholder="Staff password or owner PIN" />
           </label>
           <button class="button primary" type="submit">Connect</button>
           <button class="button secondary" type="button" data-admin-logout>Log out</button>
@@ -33,7 +37,19 @@
         <a class="button secondary" href="catalogue-review.html">Open catalogue review</a>
       </section>
 
-      <section class="admin-board admin-customers-panel">
+      <section class="admin-board" data-admin-staff-panel hidden>
+        <div class="admin-toolbar"><div><p class="eyebrow">Access control</p><h2>Staff accounts</h2><p>Create individual manager and staff logins. Owner access cannot be granted here.</p></div></div>
+        <form class="admin-login" data-admin-staff-create>
+          <label><span>Username</span><input name="username" minlength="3" maxlength="32" required autocomplete="off" placeholder="e.g. store.manager" /></label>
+          <label><span>Email (optional)</span><input name="email" type="email" placeholder="staff@example.com" /></label>
+          <label><span>Temporary password (12+ characters)</span><input name="password" type="password" minlength="12" required autocomplete="new-password" /></label>
+          <label><span>Role</span><select name="role"><option value="manager">Manager</option><option value="staff">Staff</option></select></label>
+          <button class="button primary" type="submit">Create account</button>
+        </form>
+        <div data-admin-staff-list></div>
+      </section>
+
+      <section class="admin-board admin-customers-panel" data-admin-owner-only>
         <div class="admin-toolbar">
           <div>
             <p class="eyebrow">Customer accounts</p>
