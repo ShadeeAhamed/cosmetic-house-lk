@@ -1570,7 +1570,6 @@ http
           sendJson(response, 404, { ok: false, message: "Invoice not found." }, origin);
           return;
         }
-        const storedToken = String(invoice.fileName || "").replace(/\.pdf$/i, "");
         const pdf = await invoiceFiles.readFileName(invoice.fileName);
         response.writeHead(200, {
           "Content-Type": "application/pdf",
