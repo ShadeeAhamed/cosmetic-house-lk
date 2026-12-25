@@ -312,6 +312,13 @@ async function loadInvoices() {
   if (!Array.isArray(invoices)) invoices = [];
 }
 
+async function writeInvoiceManifest(rows) {
+  await mkdir(invoicesFile.split("/").slice(0, -1).join("/") || ".", { recursive: true });
+  const temporary = `${invoicesFile}.tmp`;
+  await writeFile(temporary, JSON.stringify(rows, null, 2), { mode: 0o600 });
+  await (await import("node:fs/promises")).rename(temporary, invoicesFile);
+}
+
 async function saveInvoiceRecord(invoice) {
   if (supabaseEnabled) {
     const rows = await supabaseRequest("invoices", {
@@ -340,13 +347,9 @@ async function saveInvoiceRecord(invoice) {
     throw new Error("An invoice with this number already exists.");
   }
   const saved = { ...invoice, id: crypto.randomUUID() };
-  invoices.unshift(saved);
-  try {
-    await writeFile(invoicesFile, JSON.stringify(invoices, null, 2), { mode: 0o600 });
-  } catch (error) {
-    invoices = invoices.filter((item) => item.id !== saved.id);
-    throw error;
-  }
+  const next = [saved, ...invoices];
+  await writeInvoiceManifest(next);
+  invoices = next;
   return saved;
 }
 
