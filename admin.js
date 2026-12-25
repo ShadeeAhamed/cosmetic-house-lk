@@ -457,5 +457,29 @@ document.querySelector("[data-manual-order]").addEventListener("submit", async (
   await fetchOrders();
 });
 
-fetchOrders();
+async function restoreAdminSession() {
+  if (!apiBase || !state.token) {
+    await fetchOrders();
+    return;
+  }
+  try {
+    const response = await fetch(`${apiBase}/api/admin/session`, {
+      headers: headers(),
+      cache: "no-store",
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok || !payload.user) throw new Error(payload.message || "Admin session expired.");
+    state.user = payload.user;
+    await fetchOrders();
+    if (state.user.role === "owner") await loadStaffAccounts();
+  } catch {
+    state.token = "";
+    state.user = null;
+    sessionStorage.removeItem("cosmetic-house-admin-session");
+    setConnectionStatus("Session expired. Sign in again using your account credentials.", "error");
+    render();
+  }
+}
+
+restoreAdminSession();
 if (apiBase) window.setInterval(fetchOrders, 60000);
