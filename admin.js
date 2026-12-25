@@ -2,7 +2,7 @@ const apiBase = (window.COSMETIC_HOUSE_PAYMENT_API || "").replace(/\/$/, "");
 const orderStatuses = ["New Order", "Checkout Started", "Pending", "Confirmed", "Packed", "Dispatched", "Delivered", "Cancelled"];
 
 const state = {
-  pin: sessionStorage.getItem("cosmetic-house-admin-pin") || "",
+  token: sessionStorage.getItem("cosmetic-house-admin-session") || "",
   orders: [],
   users: [],
   visits: [],
@@ -50,7 +50,7 @@ function localDateKey(value) {
 function headers() {
   return {
     "Content-Type": "application/json",
-    "X-Admin-Pin": state.pin,
+    Authorization: state.token ? `Bearer ${state.token}` : "",
   };
 }
 
@@ -113,8 +113,8 @@ async function fetchOrders() {
     state.users = [];
     state.visits = [];
     setConnectionStatus(
-      error.message.includes("PIN")
-        ? "Admin PIN rejected. Check the PIN and select Connect again."
+      error.message.toLowerCase().includes("session") || error.message.includes("PIN")
+        ? "Admin session expired or not connected. Enter the Admin PIN and select Connect again."
         : "Live order service unavailable. No live orders are being displayed; try Refresh again.",
       "error",
     );
@@ -335,11 +335,48 @@ td{padding:14px 8px;border-bottom:1px solid #eee}
   win.document.close();
 }
 
-document.querySelector("[data-admin-login]").addEventListener("submit", (event) => {
+document.querySelector("[data-admin-login]").addEventListener("submit", async (event) => {
   event.preventDefault();
-  state.pin = pinInput.value.trim();
-  sessionStorage.setItem("cosmetic-house-admin-pin", state.pin);
-  fetchOrders();
+  const pin = pinInput.value.trim();
+  if (!apiBase) {
+    setConnectionStatus("Live admin login is unavailable because the private order service is not configured.", "error");
+    return;
+  }
+  try {
+    const response = await fetch(`${apiBase}/api/admin/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pin }),
+      cache: "no-store",
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok || !payload.token) throw new Error(payload.message || "Admin login failed.");
+    state.token = payload.token;
+    sessionStorage.setItem("cosmetic-house-admin-session", state.token);
+    pinInput.value = "";
+    await fetchOrders();
+  } catch (error) {
+    state.token = "";
+    sessionStorage.removeItem("cosmetic-house-admin-session");
+    setConnectionStatus(error.message || "Admin login failed.", "error");
+  }
+});
+
+document.querySelector("[data-admin-logout]")?.addEventListener("click", async () => {
+  if (apiBase && state.token) {
+    try {
+      await fetch(`${apiBase}/api/admin/logout`, { method: "POST", headers: headers(), cache: "no-store" });
+    } catch {
+      // Clearing the browser token still ends this dashboard session locally.
+    }
+  }
+  state.token = "";
+  sessionStorage.removeItem("cosmetic-house-admin-session");
+  state.orders = [];
+  state.users = [];
+  state.visits = [];
+  render();
+  setConnectionStatus("Disconnected. Enter the Admin PIN to reconnect.", "info");
 });
 
 document.querySelector("[data-admin-refresh]").addEventListener("click", fetchOrders);
@@ -400,6 +437,5 @@ document.querySelector("[data-manual-order]").addEventListener("submit", async (
   await fetchOrders();
 });
 
-pinInput.value = state.pin;
 fetchOrders();
 if (apiBase) window.setInterval(fetchOrders, 60000);
