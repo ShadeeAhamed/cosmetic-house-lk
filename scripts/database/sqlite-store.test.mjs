@@ -49,6 +49,22 @@ test("legacy collections are transactionally replaced and preserved losslessly",
   }
 });
 
+test("wishlist keeps separate products for the same customer", async () => {
+  const f = await fixture();
+  try {
+    const wishlist = [
+      {contact:"+94770000000",productId:"serum-a"},
+      {contact:"+94770000000",productId:"cream-b"}
+    ];
+    f.store.saveCollection("wishlist", wishlist);
+    const saved = f.store.loadCollection("wishlist").sort((a,b)=>a.productId.localeCompare(b.productId));
+    assert.deepEqual(saved, wishlist.sort((a,b)=>a.productId.localeCompare(b.productId)));
+    assert.equal(f.store.db.prepare("SELECT COUNT(*) AS n FROM legacy_records WHERE source=?").get("wishlist").n,2);
+  } finally {
+    f.store.close();
+    await rm(f.root,{recursive:true,force:true});
+  }
+});
 test("store refuses unknown collections and non-array writes", async () => {
   const f = await fixture();
   try {
