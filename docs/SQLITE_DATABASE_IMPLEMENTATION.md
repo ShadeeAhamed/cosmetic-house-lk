@@ -51,11 +51,20 @@ The migration should create these tables with foreign keys enabled:
 2. Add `scripts/database/schema.sql` and `scripts/database/sqlite-store.mjs`.
 3. Add `scripts/database/migrate-json-to-sqlite.mjs` with backup, dry-run, transaction and idempotency.
 4. Add automated tests for schema, foreign keys, idempotent import, Shopify order reconciliation, manual order creation, and totals.
-5. Introduce a persistence adapter behind the current save/load functions.
+5. Runtime adapter is now implemented in `scripts/database/sqlite-store.mjs` and can be enabled through `SQLITE_DATABASE_FILE`. The backend keeps JSON as its default and keeps Supabase as the higher-priority configured store.
 6. Add role-based admin authentication and searchable admin features.
 7. Add proper branded PDF invoice generation and secure file delivery.
 8. Test with a copy of production data before any live migration.
 
+## Runtime activation safeguards
+
+- Leave `SQLITE_DATABASE_FILE` unset to retain the current JSON/Supabase behaviour.
+- To test SQLite, first back up the JSON files and run `npm run db:dry-run`, then `npm run db:migrate` against the same data and target database path.
+- Set `SQLITE_DATABASE_FILE` only after the migration output and row counts have been checked. The backend requires Node.js 22.13 or newer when SQLite mode is enabled.
+- On startup, the backend refuses to use an empty SQLite collection when its corresponding JSON file still contains records. This prevents an accidental blank database from masking existing orders or customer data.
+- The SQLite database must live on a persistent disk. Do not enable this setting on an ephemeral serverless filesystem.
+- If Supabase credentials are configured, Supabase remains the active persistence provider and takes precedence over SQLite.
+
 ## Current status
 
-Schema and migration tooling are implemented and covered by local regression tests. The migration now preserves the JSON-backed users, visits, carts and wishlist as lossless snapshots instead of merely reporting their counts. Runtime persistence is still JSON/Supabase; no production database file, production data or live service has been changed.
+Schema, migration tooling, runtime adapter, and regression tests are implemented. Orders are stored in normalized order/customer/item tables while retaining the original JSON payload; users, visits, carts and wishlist records are preserved losslessly in `legacy_records`. The backend supports opt-in SQLite with JSON as the default fallback and startup safeguards. Production database activation, staff roles, persistent PDF invoice records, hosting Node/disk verification, and deployment remain pending. No production database file, production data or live service has been changed.
