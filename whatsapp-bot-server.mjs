@@ -435,7 +435,7 @@ function getAdminSession(request) {
   if (!session) return null;
   if (session.role === "owner") return session;
   const account = staffAccounts.find((item) => String(item.id) === String(session.accountId)
-    && item.active && item.username === session.username && item.role === session.role);
+    && item.active && item.username === session.username && item.role === session.role && item.passwordHash === session.credentialHash);
   if (!account) {
     adminSessions.revoke(token);
     return null;
@@ -1554,7 +1554,7 @@ http
             await writeFile(temporary, JSON.stringify(staffAccounts, null, 2), { mode: 0o600 });
             await (await import("node:fs/promises")).rename(temporary, staffAccountsFile);
           }
-          session = adminSessions.issue({ username: account.username, role: account.role, accountId: account.id });
+          session = adminSessions.issue({ username: account.username, role: account.role, accountId: account.id, credentialHash: account.passwordHash });
         }
         sendJson(response, 200, {
           ok: true,
@@ -1572,6 +1572,66 @@ http
       const session = getAdminSession(request);
       if (!session) { sendJson(response, 401, { ok: false, message: "Admin session expired." }, origin); return; }
       sendJson(response, 200, { ok: true, user: { username: session.username, role: session.role, expiresAt: new Date(session.expiresAt).toISOString() } }, origin);
+      return;
+    }
+
+    if (url.pathname === "/api/admin/staff" && request.method === "GET") {
+      if (!requireAdminRole(request, ["owner"], response, origin)) return;
+      sendJson(response, 200, { ok: true, staff: staffAccounts.map(publicStaffAccount) }, origin);
+      return;
+    }
+
+    if (url.pathname === "/api/admin/staff" && request.method === "POST") {
+      if (!requireAdminRole(request, ["owner"], response, origin)) return;
+      if (!allowRate(request, "admin-staff-create", 10, 60_000)) {
+        sendJson(response, 429, { ok: false, message: "Too many staff account changes. Try again shortly." }, origin);
+        return;
+      }
+      try {
+        const payload = JSON.parse((await readBody(request)) || "{}");
+        const username = normalizeStaffUsername(payload.username);
+        if (staffAccounts.some((item) => item.username === username)) throw new Error("That username is already in use.");
+        const role = validateStaffRole(payload.role);
+        const email = String(payload.email || "").trim().slice(0, 160);
+        if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Enter a valid email address.");
+        const now = new Date().toISOString();
+        const account = {
+          id: crypto.randomUUID(), username, email, passwordHash: await hashStaffPassword(payload.password),
+          role, active: true, createdAt: now, updatedAt: now,
+        };
+        const saved = await saveStaffAccount(account);
+        const index = staffAccounts.findIndex((item) => item.username === username);
+        if (index >= 0) staffAccounts[index] = saved;
+        else staffAccounts.unshift(saved);
+        sendJson(response, 201, { ok: true, staff: publicStaffAccount(saved) }, origin);
+      } catch (error) {
+        sendJson(response, 400, { ok: false, message: error.message || "Staff account could not be created." }, origin);
+      }
+      return;
+    }
+
+    if (url.pathname.startsWith("/api/admin/staff/") && request.method === "PUT") {
+      if (!requireAdminRole(request, ["owner"], response, origin)) return;
+      try {
+        const id = decodeURIComponent(url.pathname.split("/").pop() || "");
+        const index = staffAccounts.findIndex((item) => String(item.id) === id);
+        if (index < 0) throw new Error("Staff account not found.");
+        const payload = JSON.parse((await readBody(request)) || "{}");
+        const current = staffAccounts[index];
+        const next = { ...current, updatedAt: new Date().toISOString() };
+        if (Object.hasOwn(payload, "active")) next.active = Boolean(payload.active);
+        if (Object.hasOwn(payload, "role")) next.role = validateStaffRole(payload.role);
+        if (Object.hasOwn(payload, "email")) {
+          next.email = String(payload.email || "").trim().slice(0, 160);
+          if (next.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(next.email)) throw new Error("Enter a valid email address.");
+        }
+        if (payload.password) next.passwordHash = await hashStaffPassword(payload.password);
+        const saved = await saveStaffAccount(next);
+        staffAccounts[index] = saved;
+        sendJson(response, 200, { ok: true, staff: publicStaffAccount(saved) }, origin);
+      } catch (error) {
+        sendJson(response, 400, { ok: false, message: error.message || "Staff account could not be updated." }, origin);
+      }
       return;
     }
 
