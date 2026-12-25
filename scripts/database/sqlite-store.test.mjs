@@ -34,6 +34,26 @@ test("SQLite runtime adapter round-trips orders, customers and line items", asyn
   }
 });
 
+test("order status history records transitions once and audit events", async () => {
+  const f = await fixture();
+  try {
+    const base = {id:"CHLK-HISTORY-001",source:"manual",status:"New Order",items:[{name:"Cleanser",price:1000,quantity:1}],subtotal:1000,delivery:450,discount:0,total:1450};
+    f.store.saveCollection("orders", [base]);
+    f.store.saveCollection("orders", [{...base,status:"Confirmed",activity:[{text:"Payment verified"}]}]);
+    f.store.saveCollection("orders", [{...base,status:"Confirmed",activity:[{text:"Payment verified"}]}]);
+    const history = f.store.db.prepare("SELECT previous_status,new_status,actor,note FROM order_status_history WHERE order_id=? ORDER BY id").all("CHLK-HISTORY-001");
+    assert.equal(history.length,2);
+    assert.equal(history[0].previous_status,"");
+    assert.equal(history[0].new_status,"New Order");
+    assert.equal(history[1].previous_status,"New Order");
+    assert.equal(history[1].new_status,"Confirmed");
+    assert.equal(history[1].note,"Payment verified");
+    assert.equal(f.store.db.prepare("SELECT COUNT(*) AS n FROM audit_logs WHERE entity_id=?").get("CHLK-HISTORY-001").n,2);
+  } finally {
+    f.store.close();
+    await rm(f.root,{recursive:true,force:true});
+  }
+});
 test("legacy collections are transactionally replaced and preserved losslessly", async () => {
   const f = await fixture();
   try {
