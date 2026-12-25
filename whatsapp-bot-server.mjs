@@ -6,6 +6,7 @@ import { isDuplicateShopifyEvent, isSupportedShopifyOrderTopic, shopifyOrderRefe
 import { createAdminSessionManager } from "./scripts/admin-auth.mjs";
 import { createInvoicePdf, InvoiceFileStore } from "./scripts/invoice-pdf.mjs";
 import { unlink } from "node:fs/promises";
+import { resolve, join } from "node:path";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 
@@ -64,7 +65,8 @@ const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
 const supabaseEnabled = Boolean(supabaseUrl && supabaseServiceRoleKey);
 const sqliteDatabaseFile = String(process.env.SQLITE_DATABASE_FILE || "").trim();
 const invoicesFile = process.env.INVOICES_FILE || "data/invoices.json";
-const invoiceFiles = new InvoiceFileStore({ directory: process.env.INVOICES_DIRECTORY || "data/invoices" });
+const invoiceDirectory = resolve(process.env.INVOICES_DIRECTORY || "data/invoices");
+const invoiceFiles = new InvoiceFileStore({ directory: invoiceDirectory });
 let invoices = [];
 let sqliteStore = null;
 const allowedOrigins = new Set(
@@ -1529,10 +1531,15 @@ http
           fileName: `pending-${suffix}`,
         };
         const pdf = createInvoicePdf(invoice, order);
-        fileName = await invoiceFiles.write(suffix, pdf);
+        try {
+          fileName = await invoiceFiles.write(suffix, pdf);
+        } catch (fileError) {
+          if (fileError.code !== "EEXIST") throw fileError;
+          throw new Error("Invoice filename collision. Please retry.");
+        }
         invoice.fileName = fileName;
         const saved = await saveInvoiceRecord(invoice);
-        invoices.unshift(saved);
+        if (!invoices.some((item) => item.invoiceNumber === saved.invoiceNumber)) invoices.unshift(saved);
         try {
           const actor = adminSessions.get(adminSessionToken(request))?.username || "admin";
           if (sqliteStore) sqliteStore.db.prepare("INSERT INTO audit_logs(actor,action,entity_type,entity_id,change_summary,created_at) VALUES(?,?,?,?,?,?)")
@@ -1543,7 +1550,7 @@ http
         sendJson(response, 201, { ok: true, invoice: publicInvoice(saved) }, origin);
       } catch (error) {
         if (fileName) {
-          try { await unlink(new URL(`file://${process.cwd()}/data/invoices/${fileName}`)); } catch {}
+          try { await unlink(join(invoiceDirectory, fileName)); } catch {}
         }
         sendJson(response, 400, { ok: false, message: error.message || "Invoice could not be generated." }, origin);
       }
