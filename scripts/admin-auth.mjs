@@ -9,12 +9,16 @@ export function createAdminSessionManager({
 
   return {
     issue({ username = "owner", role = "owner" } = {}) {
+      const issuedAt = now();
+      for (const [existingToken, existingSession] of sessions) {
+        if (existingSession.expiresAt <= issuedAt) sessions.delete(existingToken);
+      }
       const token = createToken();
       const session = {
         username: String(username).slice(0, 80),
         role: String(role).slice(0, 24),
-        createdAt: now(),
-        expiresAt: now() + ttlMs,
+        createdAt: issuedAt,
+        expiresAt: issuedAt + ttlMs,
       };
       sessions.set(token, session);
       return { token, ...session };
