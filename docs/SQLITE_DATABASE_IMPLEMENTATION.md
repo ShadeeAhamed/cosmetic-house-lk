@@ -68,3 +68,28 @@ The migration should create these tables with foreign keys enabled:
 ## Current status
 
 Schema, migration tooling, runtime adapter, and regression tests are implemented. Orders are stored in normalized order/customer/item tables while retaining the original JSON payload; status transitions are written to `order_status_history` and corresponding audit events to `audit_logs`. Users, visits, carts and wishlist records are preserved losslessly in `legacy_records`. The backend supports opt-in SQLite with JSON as the default fallback and startup safeguards. Production database activation, staff roles, persistent PDF invoice records, hosting Node/disk verification, and deployment remain pending. No production database file, production data or live service has been changed.
+
+## Persistent invoice delivery
+
+The admin dashboard invoice action now creates a server-generated PDF and downloads it through authenticated API routes. The PDF generator uses Node.js built-ins only; no paid service or PDF package is required.
+
+- `POST /api/admin/invoices` accepts `{ "orderId": "..." }`, requires an admin bearer session, and creates at most one invoice per order. Repeated requests return the existing invoice record.
+- `GET /api/admin/invoices` lists invoice metadata for the authenticated admin.
+- `GET /api/admin/invoices/:id/pdf` returns the PDF as an attachment and requires an admin bearer session.
+- Invoice number uniqueness is enforced in SQLite by the existing unique constraint and in JSON mode by a duplicate check.
+- SQLite invoice metadata is stored in the `invoices` table. JSON mode uses `INVOICES_FILE` (default `data/invoices.json`). Supabase mode expects an `invoices` table with `id`, `order_id`, `invoice_number`, `file_name`, `file_path`, `generated_at`, and `updated_at` columns; the server keeps file bytes on its own disk.
+- PDF files are stored under `INVOICES_DIRECTORY` (default `data/invoices`). This directory must be private and on a durable persistent volume. Back it up together with the database/metadata. Do not use an ephemeral serverless filesystem.
+- Files are named only from server-generated random IDs. Download routes accept record IDs, never client-supplied paths. The PDF response is private/no-store and marked as an attachment.
+- Deployments that use Supabase or JSON must preserve the invoice directory between restarts. SQLite mode also needs its persistent SQLite file and invoice directory. A missing PDF file does not cause the server to regenerate or overwrite it silently; the admin is told the file is unavailable.
+
+The PDF uses a clean black/white layout and the existing magenta accent. It does not embed the logo artwork; only the approved brand text treatment is used so the mark is not redrawn.
+
+### Activation checklist
+
+1. Back up the active order store and confirm the server has a private durable volume.
+2. Set `INVOICES_DIRECTORY` to a directory on that durable volume (and `INVOICES_FILE` when using JSON metadata).
+3. For Supabase metadata, create the columns listed above and grant the service role insert/select access.
+4. Deploy only after reviewing this draft PR and confirming the Node backend and persistent volume configuration.
+5. Test an existing non-production order, then verify create, repeat-create (same invoice number), listing, authenticated download, unauthorized 401, and restart persistence.
+6. Do not turn on SQLite or move existing production records as part of invoice activation. Database cutover remains a separate, explicitly approved operation.
+
