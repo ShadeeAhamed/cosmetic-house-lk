@@ -512,13 +512,7 @@ function brandPageUrl(brand) {
   return `products.html#brand-${slugify(brand)}`;
 }
 
-function kokoInstallmentValue(price) {
-  const numericPrice = Number(price || 0);
-  return Math.ceil(numericPrice / 3);
-}
-
-function kokoMarkup(price, compact = false, context = "product") {
-  const installment = kokoInstallmentValue(price);
+function kokoMarkup(_price, compact = false, context = "product") {
   const label = compact
     ? "KOKO checkout coming soon"
     : context === "cart"
