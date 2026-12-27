@@ -2896,8 +2896,16 @@ async function initStorefront() {
   const brandHash = /^#brand-(.+)$/.exec(window.location.hash);
   if (categoryHash) {
     const requestedCategory = decodeURIComponent(categoryHash[1]);
+    const categoryAliases = {
+      skincare: "Skincare",
+      "body-care": "Body Care",
+      cleansers: "Cleansers",
+      serums: "Serums",
+      spf: "SPF & Sun Care",
+    };
     const availableCategories = [...new Set(products.flatMap((product) => [product.category, product.type]).filter(Boolean))];
-    const matchedCategory = availableCategories.find((category) => slugify(category) === requestedCategory);
+    const matchedCategory = categoryAliases[requestedCategory] ||
+      availableCategories.find((category) => slugify(category) === requestedCategory);
     if (matchedCategory) state.category = matchedCategory;
   }
   if (brandHash) {
