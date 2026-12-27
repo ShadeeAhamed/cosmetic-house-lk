@@ -1777,6 +1777,10 @@ function shopifyFallbackUrl() {
   return "";
 }
 
+function canUseShopifyCheckout() {
+  return shopifyEnabled() && state.cart.length > 0 && state.cart.every((product) => Boolean(shopifyVariantForProduct(product)));
+}
+
 async function startShopifyCheckout() {
   if (!shopifyEnabled()) {
     const fallback = shopifyFallbackUrl();
@@ -2112,7 +2116,7 @@ orderForm?.addEventListener("submit", async (event) => {
   saveDeliveryDetailsFromForm(orderForm);
   renderCart();
   const payload = orderPayloadFromForm(orderForm);
-  if (shopifyEnabled()) {
+  if (canUseShopifyCheckout()) {
     checkoutButton.disabled = true;
     checkoutButton.textContent = "Opening Shopify...";
     try {
@@ -2127,6 +2131,9 @@ orderForm?.addEventListener("submit", async (event) => {
       renderCart();
     }
     return;
+  }
+  if (shopifyEnabled() && !canUseShopifyCheckout()) {
+    showToast("Some items are not linked to online checkout yet. Your order will be sent to Cosmetic House for confirmation.", "info");
   }
   if (selectedPaymentMethod() === "Online card payment") {
     checkoutButton.disabled = true;
