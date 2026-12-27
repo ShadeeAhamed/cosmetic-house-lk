@@ -2943,10 +2943,7 @@ function trackWebsiteVisit() {
     .catch(() => {});
 }
 
+// Account access is opt-in. Never interrupt a first visit with a login modal.
 function maybeOpenLoginPrompt() {
-  if (isLoggedIn || sessionStorage.getItem("cosmetic-house-login-dismissed") === "true") return;
-  window.setTimeout(() => {
-    updateAuthMode("login");
-    if (!loginDialog.open) loginDialog.showModal();
-  }, 800);
+  return;
 }
