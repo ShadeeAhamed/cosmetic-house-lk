@@ -2010,6 +2010,26 @@ filterRow.addEventListener("click", (event) => {
   if (button instanceof HTMLAnchorElement) return;
 });
 
+// Homepage editorial category cards feed into the same shop filters as the category chips.
+document.addEventListener("click", (event) => {
+  const categoryLink = event.target.closest("[data-category-jump]");
+  if (!categoryLink) return;
+
+  const category = String(categoryLink.dataset.categoryJump || "").trim();
+  if (!category) return;
+
+  event.preventDefault();
+  state.category = category;
+  state.brand = "";
+  state.search = "";
+  state.visibleCount = 10;
+  if (searchInput) searchInput.value = "";
+  if (sortSelect) sortSelect.value = state.sort;
+  renderFilters();
+  renderProducts();
+  document.querySelector("#shop")?.scrollIntoView({ behavior: "smooth", block: "start" });
+});
+
 productGrid.addEventListener("click", (event) => {
   const addButton = event.target.closest("[data-add]");
   const quickButton = event.target.closest("[data-quick-view]");
