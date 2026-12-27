@@ -5218,3 +5218,77 @@ body {
     padding: 0 0.72rem 0.72rem !important;
   }
 }
+
+/* Cosmetic House — signature Beauty Edit (2026-12) */
+.signature-hero{--hero-parallax:0px;position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,.93fr) minmax(390px,1.07fr);align-items:center;gap:clamp(1.5rem,4vw,4.5rem);min-height:min(760px,calc(100svh - 5rem));margin:0;padding:clamp(2rem,5vw,5.2rem) clamp(1.2rem,6vw,6.5rem) 4.5rem;overflow:hidden;color:#fff;background:radial-gradient(ellipse at 74% 38%,rgba(255,39,148,.18),transparent 29rem),linear-gradient(112deg,#101014 0%,#171219 52%,#21151e 100%)}
+.signature-hero:before{content:"";position:absolute;z-index:-1;inset:0;opacity:.12;background-image:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);background-size:74px 74px;mask-image:linear-gradient(90deg,#000,transparent 80%)}
+.signature-hero-copy{position:relative;z-index:3;max-width:650px;padding-block:1.5rem 2rem}
+.signature-eyebrow,.signature-index,.signature-scroll-cue,.signature-caption-kicker,.signature-vertical-caption,.signature-hero-bottomline,.beauty-category-number{font-size:.68rem;font-weight:800;letter-spacing:.19em;text-transform:uppercase}
+.signature-eyebrow{display:flex;align-items:center;gap:.8rem;color:rgba(255,255,255,.72);margin:0 0 2rem}
+.signature-eyebrow>span:first-child{width:7px;height:7px;border-radius:50%;background:#ff2998;box-shadow:0 0 17px rgba(255,41,152,.9)}
+.signature-eyebrow-rule{width:46px;height:1px;background:rgba(255,255,255,.3)}
+.signature-hero h1{max-width:11ch;margin:0;color:#fff;font-family:Georgia,"Times New Roman",serif;font-size:clamp(3.2rem,6.3vw,6.8rem);font-weight:400;line-height:.98;letter-spacing:-.055em}
+.signature-hero h1 em{color:#ff4ba7;font-weight:400}
+.signature-hero-lede{max-width:34rem;margin:1.6rem 0 0;color:rgba(255,255,255,.74);font-size:clamp(1rem,1.4vw,1.15rem);line-height:1.8}
+.signature-hero-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.9rem;margin-top:2rem}
+.signature-button{display:inline-flex;align-items:center;justify-content:center;gap:1.1rem;min-height:3.45rem;padding:.85rem 1.35rem;border-radius:999px;text-decoration:none;font-size:.82rem;font-weight:850;transition:transform .25s ease,background .25s ease,box-shadow .25s ease}
+.signature-button:hover{transform:translateY(-3px)}
+.signature-button-primary{color:#151016;background:#ff3c9e;box-shadow:0 12px 35px rgba(255,48,150,.22)}
+.signature-button-primary:hover{color:#111;background:#ff70b8}
+.signature-button-quiet{color:#fff;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.045)}
+.signature-button-quiet:hover{background:rgba(255,255,255,.13)}
+.signature-hero-foot{display:flex;align-items:center;gap:2rem;margin-top:clamp(2.7rem,6vw,5.2rem);color:rgba(255,255,255,.48)}
+.signature-index{font-size:.59rem;letter-spacing:.15em}
+.signature-scroll-cue{display:flex;align-items:center;gap:.65rem;font-size:.58rem}
+.signature-scroll-cue i{display:block;width:35px;height:1px;background:#ff3c9e}
+.signature-hero-visual{position:relative;z-index:1;min-height:clamp(460px,56vw,680px);display:flex;align-items:center;justify-content:center;transform:translate3d(0,var(--hero-parallax),0);will-change:transform}
+.signature-visual-halo{position:absolute;width:min(91%,590px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(247,183,198,.28),rgba(255,42,147,.12) 37%,transparent 70%);filter:blur(18px)}
+.signature-model-frame{position:relative;z-index:1;width:min(76%,500px);height:clamp(430px,55vw,655px);overflow:hidden;border-radius:48% 48% 22px 22px;background:#28202a;box-shadow:0 38px 100px rgba(0,0,0,.48),0 0 0 1px rgba(255,255,255,.14);transform:rotate(1.5deg)}
+.signature-model-frame:after{content:"";position:absolute;inset:45% 0 0;background:linear-gradient(180deg,transparent,rgba(13,10,15,.52))}
+.signature-model-frame img{width:100%;height:100%;object-fit:cover;object-position:50% 20%;display:block;animation:signature-arrive 1.3s cubic-bezier(.2,.75,.25,1) both,signature-breathe 12s ease-in-out 1.3s infinite alternate}
+.signature-visual-caption{position:absolute;z-index:2;right:0;bottom:10%;display:grid;gap:.35rem;padding:1.05rem 1.3rem;color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:1rem;background:rgba(22,16,23,.66);backdrop-filter:blur(18px)}
+.signature-caption-kicker{color:#ff75b9;font-size:.55rem}
+.signature-visual-caption strong{font-family:Georgia,serif;font-size:clamp(1.25rem,2vw,1.8rem);font-weight:400}
+.signature-visual-caption em{color:#ff69b1}
+.signature-vertical-caption{position:absolute;right:3%;top:10%;writing-mode:vertical-rl;color:rgba(255,255,255,.45);font-size:.54rem}
+.signature-orbit{position:absolute;border:1px solid rgba(255,255,255,.14);border-radius:50%;pointer-events:none}
+.signature-orbit-one{width:82%;aspect-ratio:1;transform:rotate(-18deg) scaleY(.62)}
+.signature-orbit-two{width:92%;aspect-ratio:1;transform:rotate(28deg) scaleY(.75);border-color:rgba(255,55,156,.2)}
+.signature-hero-bottomline{position:absolute;left:clamp(1.2rem,6vw,6.5rem);right:clamp(1.2rem,6vw,6.5rem);bottom:1.45rem;display:flex;align-items:center;gap:1rem;color:rgba(255,255,255,.42);font-size:.55rem}
+.signature-hero-bottomline i{width:4px;height:4px;border-radius:50%;background:#ff3c9e}
+.beauty-categories-editorial{padding:clamp(3.5rem,7vw,7rem) clamp(1rem,5.7vw,6rem);background:#fff;color:#171319}
+.beauty-categories-heading{display:flex;align-items:end;justify-content:space-between;gap:2rem;margin:0 auto 2.1rem;max-width:1500px}
+.beauty-categories-heading .eyebrow,.beauty-editorial-copy .eyebrow{color:#e52a88;font-size:.66rem;font-weight:900;letter-spacing:.18em}
+.beauty-categories-heading h2,.beauty-editorial-copy h2{margin:.6rem 0 0;font-family:Georgia,"Times New Roman",serif;font-size:clamp(2.5rem,5.5vw,5.5rem);font-weight:400;letter-spacing:-.055em;line-height:.97}
+.beauty-categories-heading h2 em,.beauty-editorial-copy h2 em{color:#e52a88;font-weight:400}
+.beauty-categories-heading>p{max-width:390px;margin:0 0 .45rem;color:#716a72;line-height:1.75}
+.beauty-category-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem;max-width:1500px;margin:auto}
+.beauty-category-card{position:relative;display:flex;min-height:clamp(270px,34vw,470px);flex-direction:column;justify-content:flex-end;gap:.55rem;overflow:hidden;padding:1.2rem;border-radius:1.15rem;color:#fff;background:#211a21;isolation:isolate;text-decoration:none}
+.beauty-category-card:before{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(180deg,rgba(9,8,11,.02) 22%,rgba(9,8,11,.72) 100%)}
+.beauty-category-card img{position:absolute;z-index:-2;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .8s cubic-bezier(.2,.7,.2,1)}
+.beauty-category-card:hover img{transform:scale(1.07)}
+.beauty-category-number{color:rgba(255,255,255,.72);font-size:.56rem}
+.beauty-category-name{font-family:Georgia,serif;font-size:clamp(1.8rem,3vw,3rem);line-height:.95;letter-spacing:-.04em}
+.beauty-category-name i{color:#ff75b9;font-weight:400}
+.beauty-category-link{margin-top:.25rem;font-size:.75rem;font-weight:850}
+.beauty-editorial-story{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,.76fr) minmax(0,.72fr);gap:clamp(1rem,3vw,3rem);align-items:center;padding:clamp(3rem,7vw,7rem) clamp(1rem,5.7vw,6rem);background:#f8f2f3;overflow:hidden}
+.beauty-editorial-image{position:relative;min-height:clamp(310px,42vw,560px);overflow:hidden;border-radius:1.1rem;background:#e5dadd}
+.beauty-editorial-image img{width:100%;height:100%;min-height:inherit;position:absolute;inset:0;object-fit:cover;transition:transform 1s ease}
+.beauty-editorial-image:hover img{transform:scale(1.045)}
+.beauty-editorial-image-detail{min-height:clamp(250px,32vw,430px)}
+.beauty-image-stamp{position:absolute;left:1rem;bottom:1rem;padding:.7rem .85rem;color:#fff;background:rgba(21,16,21,.65);border:1px solid rgba(255,255,255,.25);border-radius:.65rem;font-size:.62rem;font-weight:900;letter-spacing:.15em;line-height:1.7}
+.beauty-editorial-copy{max-width:440px;padding-block:1.5rem}
+.beauty-editorial-copy h2{font-size:clamp(2.6rem,4.5vw,4.6rem)}
+.beauty-editorial-copy>p:not(.eyebrow){margin:1.3rem 0 0;color:#6f6870;line-height:1.8}
+.beauty-editorial-link{display:inline-flex;gap:1rem;margin-top:1.5rem;padding-bottom:.55rem;border-bottom:1px solid #e52a88;color:#171319;text-decoration:none;font-size:.82rem;font-weight:900}
+.beauty-editorial-link span{color:#e52a88}
+.beauty-editorial-detail{display:flex;gap:1.2rem;margin-top:2rem;padding-top:1.2rem;border-top:1px solid rgba(28,20,28,.13)}
+.beauty-editorial-detail span{color:#e52a88;font-size:.7rem;font-weight:900}
+.beauty-editorial-detail p{margin:0;color:#777078;font-size:.78rem;line-height:1.45}
+[data-reveal]{opacity:0;transform:translateY(22px);transition:opacity .75s ease,transform .75s cubic-bezier(.2,.7,.2,1)}
+[data-reveal].is-revealed{opacity:1;transform:translateY(0)}
+@keyframes signature-arrive{from{opacity:.4;transform:scale(1.07) translateY(14px)}to{opacity:1;transform:scale(1.01) translateY(0)}}
+@keyframes signature-breathe{from{transform:scale(1.01)}to{transform:scale(1.045) translateY(-5px)}}
+@media(max-width:980px){.signature-hero{grid-template-columns:minmax(0,.92fr) minmax(300px,1.08fr);gap:1.2rem;padding-inline:1.5rem}.beauty-category-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.beauty-editorial-story{grid-template-columns:1fr 1fr}.beauty-editorial-copy{grid-column:1/-1;grid-row:1;max-width:680px}.beauty-editorial-image{min-height:380px}}
+@media(max-width:640px){.signature-hero{display:flex;flex-direction:column;align-items:stretch;gap:.4rem;min-height:0;padding:2.4rem 1rem 3.8rem}.signature-hero-copy{padding:0 .15rem}.signature-eyebrow{margin-bottom:1.1rem;gap:.55rem;font-size:.53rem;letter-spacing:.13em}.signature-eyebrow-rule{width:22px}.signature-hero h1{max-width:12ch;font-size:clamp(2.85rem,12vw,4.3rem)}.signature-hero-lede{margin-top:1rem;font-size:.95rem;line-height:1.65}.signature-hero-actions{gap:.55rem;margin-top:1.25rem}.signature-button{min-height:3rem;padding:.72rem 1rem;font-size:.74rem}.signature-hero-foot{margin-top:1.3rem;justify-content:space-between;gap:.5rem}.signature-index,.signature-scroll-cue{font-size:.49rem}.signature-hero-visual{min-height:clamp(360px,105vw,490px);margin-top:.25rem}.signature-model-frame{width:min(72%,340px);height:clamp(355px,100vw,470px);border-radius:48% 48% 16px 16px}.signature-visual-caption{right:1%;bottom:8%;padding:.75rem .9rem}.signature-vertical-caption{right:2%;top:6%;font-size:.46rem}.signature-hero-bottomline{left:1rem;right:1rem;bottom:1.1rem;gap:.55rem;font-size:.45rem}.beauty-categories-editorial{padding:3.1rem 1rem}.beauty-categories-heading{display:block;margin-bottom:1.4rem}.beauty-categories-heading h2{font-size:3.1rem}.beauty-categories-heading>p{margin-top:1rem;font-size:.9rem}.beauty-category-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}.beauty-category-card{min-height:clamp(245px,75vw,340px);padding:.85rem;border-radius:.85rem}.beauty-category-name{font-size:clamp(1.65rem,7.5vw,2.3rem)}.beauty-category-link{font-size:.67rem}.beauty-editorial-story{grid-template-columns:1fr 1fr;gap:.7rem;padding:3rem 1rem}.beauty-editorial-copy{grid-column:1/-1;padding:0 0 .8rem}.beauty-editorial-copy h2{font-size:3.1rem}.beauty-editorial-copy>p:not(.eyebrow){font-size:.9rem}.beauty-editorial-image,.beauty-editorial-image-detail{min-height:260px;border-radius:.8rem}.beauty-editorial-detail{gap:.75rem}}
+@media(prefers-reduced-motion:reduce){.signature-model-frame img{animation:none}[data-reveal]{opacity:1;transform:none;transition:none}.beauty-category-card img,.beauty-editorial-image img,.signature-button{transition:none}}
