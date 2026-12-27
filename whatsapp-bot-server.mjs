@@ -313,7 +313,7 @@ function cleanOrderItem(item) {
 function normalizeOrder(payload, source = "website") {
   const now = new Date().toISOString();
   const incomingItems = Array.isArray(payload.items) ? payload.items.map(cleanOrderItem).filter((item) => item.name) : [];
-  const trustedPricing = source === "website" || source === "card-checkout";
+  const trustedPricing = ["website", "website-shopify", "card-checkout"].includes(source);
   const items = trustedPricing
     ? incomingItems.map((item) => {
         const product = catalog.find((entry) => entry.slug === item.slug);
@@ -1342,7 +1342,8 @@ http
           sendJson(response, 401, { ok: false, message: "Admin PIN required for manual orders." }, origin);
           return;
         }
-        const order = normalizeOrder(payload, requestedSource === "manual" ? "manual" : "website");
+        const orderSource = requestedSource === "manual" ? "manual" : requestedSource === "website-shopify" ? "website-shopify" : "website";
+        const order = normalizeOrder(payload, orderSource);
         upsertOrder(order);
         await saveOrders();
         if (ownerNumber && order.source !== "website-shopify") {

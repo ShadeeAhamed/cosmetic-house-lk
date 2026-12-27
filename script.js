@@ -512,18 +512,12 @@ function brandPageUrl(brand) {
   return `products.html#brand-${slugify(brand)}`;
 }
 
-function kokoInstallmentValue(price) {
-  const numericPrice = Number(price || 0);
-  return Math.ceil(numericPrice / 3);
-}
-
-function kokoMarkup(price, compact = false, context = "product") {
-  const installment = kokoInstallmentValue(price);
+function kokoMarkup(_price, compact = false, context = "product") {
   const label = compact
-    ? `3 x ${money(installment)}`
+    ? "KOKO checkout coming soon"
     : context === "cart"
-      ? `Or pay: 3 x ${money(installment)} with KOKO`
-      : `Pay in 3 Interest-Free Installments with KOKO - 3 x ${money(installment)}`;
+      ? "KOKO instalments are coming soon"
+      : "KOKO instalments are being prepared for eligible purchases";
 
   return `
     <div class="koko-installment${compact ? " compact" : ""}${context === "cart" ? " cart" : ""}">
@@ -1777,6 +1771,10 @@ function shopifyFallbackUrl() {
   return "";
 }
 
+function canUseShopifyCheckout() {
+  return shopifyEnabled() && state.cart.length > 0 && state.cart.every((product) => Boolean(shopifyVariantForProduct(product)));
+}
+
 async function startShopifyCheckout() {
   if (!shopifyEnabled()) {
     const fallback = shopifyFallbackUrl();
@@ -2092,7 +2090,7 @@ orderForm?.addEventListener("submit", async (event) => {
   saveDeliveryDetailsFromForm(orderForm);
   renderCart();
   const payload = orderPayloadFromForm(orderForm);
-  if (shopifyEnabled()) {
+  if (canUseShopifyCheckout()) {
     checkoutButton.disabled = true;
     checkoutButton.textContent = "Opening Shopify...";
     try {
@@ -2107,6 +2105,9 @@ orderForm?.addEventListener("submit", async (event) => {
       renderCart();
     }
     return;
+  }
+  if (shopifyEnabled() && !canUseShopifyCheckout()) {
+    showToast("Some items are not linked to online checkout yet. Your order will be sent to Cosmetic House for confirmation.", "info");
   }
   if (selectedPaymentMethod() === "Online card payment") {
     checkoutButton.disabled = true;
@@ -2889,6 +2890,36 @@ async function initStorefront() {
     renderHeroMix();
     renderAssetProducts();
   }
+
+  // Category and brand links use URL hashes so they work from any page.
+  const categoryHash = /^#category-(.+)$/.exec(window.location.hash);
+  const brandHash = /^#brand-(.+)$/.exec(window.location.hash);
+  if (categoryHash) {
+    const requestedCategory = decodeURIComponent(categoryHash[1]);
+    const categoryAliases = {
+      skincare: "Skincare",
+      "body-care": "Body Care",
+      cleansers: "Cleansers",
+      serums: "Serums",
+      spf: "SPF & Sun Care",
+    };
+    const availableCategories = [...new Set(products.flatMap((product) => [product.category, product.type]).filter(Boolean))];
+    const matchedCategory = categoryAliases[requestedCategory] ||
+      availableCategories.find((category) => slugify(category) === requestedCategory);
+    if (matchedCategory) state.category = matchedCategory;
+  }
+  if (brandHash) {
+    const requestedBrand = decodeURIComponent(brandHash[1]);
+    const matchedBrand = products.find((product) => slugify(product.brand) === requestedBrand)?.brand;
+    if (matchedBrand) state.brand = matchedBrand;
+  }
+  if (categoryHash || brandHash) {
+    state.visibleCount = 10;
+    renderFilters();
+    renderProducts();
+    document.querySelector("#shop")?.scrollIntoView({ behavior: "auto", block: "start" });
+  }
+
   await loadCloudCustomerState();
   initScrollReveal();
   openInitialProductFromHash();
@@ -2943,10 +2974,7 @@ function trackWebsiteVisit() {
     .catch(() => {});
 }
 
+// Account access is opt-in. Never interrupt a first visit with a login modal.
 function maybeOpenLoginPrompt() {
-  if (isLoggedIn || sessionStorage.getItem("cosmetic-house-login-dismissed") === "true") return;
-  window.setTimeout(() => {
-    updateAuthMode("login");
-    if (!loginDialog.open) loginDialog.showModal();
-  }, 800);
+  return;
 }
