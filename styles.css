@@ -5341,3 +5341,17 @@ body {
 @media(max-width:900px){.beauty-featured-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}.skin-edit-section,.beauty-community-section{grid-template-columns:1fr;gap:2rem}.beauty-discovery-heading{align-items:start;flex-direction:column}.beauty-service-strip{padding-inline:1rem}}
 @media(max-width:560px){.beauty-discovery-section,.skin-edit-section,.beauty-community-section{padding:3.5rem 1rem}.beauty-featured-grid{gap:.65rem}.beauty-featured-meta{padding:.85rem}.beauty-featured-meta h3{font-size:.84rem;min-height:4.2em}.beauty-featured-price{font-size:.9rem}.beauty-featured-image{aspect-ratio:1/1.15}.skin-edit-grid{gap:.6rem}.skin-edit-grid>a{min-height:160px;padding:1rem}.beauty-service-strip{grid-template-columns:1fr;padding:0;gap:1px}.beauty-service-strip article{padding:1.35rem 1rem}.beauty-community-links>a{padding:1rem}.beauty-discovery-footer{justify-content:flex-start}}
 @media(prefers-reduced-motion:reduce){.beauty-featured-card{animation:none}.beauty-featured-card,.beauty-featured-image img,.skin-edit-grid>a,.beauty-community-links>a{transition:none}}
+
+
+/* Signature hero polish: preserve the existing campaign composition while giving the portrait more presence. */
+.signature-hero{background:radial-gradient(ellipse at 76% 42%,rgba(255,46,151,.24),transparent 34rem),linear-gradient(112deg,#09080b 0%,#151016 50%,#26121f 100%)}
+.signature-hero-visual{min-height:clamp(480px,58vw,720px)}
+.signature-model-frame{width:min(88%,620px);height:clamp(455px,57vw,690px);border-radius:48% 48% 18px 18px;transform:rotate(1deg);box-shadow:0 42px 120px rgba(0,0,0,.56),0 0 0 1px rgba(255,255,255,.18),0 0 85px rgba(255,45,151,.14)}
+.signature-model-frame img{object-position:50% 17%;filter:saturate(1.06) contrast(1.035)}
+.signature-visual-halo{width:min(100%,680px);background:radial-gradient(circle,rgba(255,188,207,.22),rgba(255,42,147,.17) 39%,transparent 72%);filter:blur(22px)}
+.signature-hero:after{content:"";position:absolute;z-index:0;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(9,8,11,.18),transparent 62%),linear-gradient(0deg,rgba(7,5,8,.28),transparent 32%)}
+.signature-hero-copy{z-index:4}
+.signature-hero h1{max-width:10.6ch;text-shadow:0 2px 28px rgba(0,0,0,.18)}
+.signature-hero-lede{color:rgba(255,255,255,.8)}
+@media(max-width:820px){.signature-model-frame{width:min(88%,500px);height:clamp(390px,105vw,570px)}.signature-hero-visual{min-height:clamp(390px,105vw,570px)}}
+@media(prefers-reduced-motion:reduce){.signature-model-frame img{animation:none}}
