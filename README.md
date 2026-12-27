@@ -195,3 +195,11 @@ After publishing:
 - Request bodies are size-limited; login, OTP, order, visit, and payment-start endpoints have basic rate limits.
 
 These controls are application-level hardening; verify the live hosting configuration and perform a fresh deployment before treating them as active on the public site.
+
+
+## Catalogue and KOKO feed maintenance
+
+- Customer-facing retail prices are maintained in `catalog-data.json` and its generated storefront counterpart `catalog-data.js`.
+- The public `products.html` directory mirrors the current retail prices and categories from that catalogue; supplier promotional prices must not be copied into Cosmetic House retail prices.
+- Regenerate `koko-product-feed.json` from the approved retail catalogue after approved catalogue changes.
+- Supplier availability is not Cosmetic House inventory. The KOKO feed uses `available_to_order` as a storefront ordering status and must not be interpreted as a supplier stock claim.
