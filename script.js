@@ -2014,26 +2014,6 @@ filterRow.addEventListener("click", (event) => {
   if (button instanceof HTMLAnchorElement) return;
 });
 
-// Homepage editorial category cards feed into the same shop filters as the category chips.
-document.addEventListener("click", (event) => {
-  const categoryLink = event.target.closest("[data-category-jump]");
-  if (!categoryLink) return;
-
-  const category = String(categoryLink.dataset.categoryJump || "").trim();
-  if (!category) return;
-
-  event.preventDefault();
-  state.category = category;
-  state.brand = "";
-  state.search = "";
-  state.visibleCount = 10;
-  if (searchInput) searchInput.value = "";
-  if (sortSelect) sortSelect.value = state.sort;
-  renderFilters();
-  renderProducts();
-  document.querySelector("#shop")?.scrollIntoView({ behavior: "smooth", block: "start" });
-});
-
 productGrid.addEventListener("click", (event) => {
   const addButton = event.target.closest("[data-add]");
   const quickButton = event.target.closest("[data-quick-view]");
@@ -2916,6 +2896,28 @@ async function initStorefront() {
     renderHeroMix();
     renderAssetProducts();
   }
+
+  // Category and brand links use URL hashes so they work from any page.
+  const categoryHash = /^#category-(.+)$/.exec(window.location.hash);
+  const brandHash = /^#brand-(.+)$/.exec(window.location.hash);
+  if (categoryHash) {
+    const requestedCategory = decodeURIComponent(categoryHash[1]);
+    const availableCategories = [...new Set(products.flatMap((product) => [product.category, product.type]).filter(Boolean))];
+    const matchedCategory = availableCategories.find((category) => slugify(category) === requestedCategory);
+    if (matchedCategory) state.category = matchedCategory;
+  }
+  if (brandHash) {
+    const requestedBrand = decodeURIComponent(brandHash[1]);
+    const matchedBrand = products.find((product) => slugify(product.brand) === requestedBrand)?.brand;
+    if (matchedBrand) state.brand = matchedBrand;
+  }
+  if (categoryHash || brandHash) {
+    state.visibleCount = 10;
+    renderFilters();
+    renderProducts();
+    document.querySelector("#shop")?.scrollIntoView({ behavior: "auto", block: "start" });
+  }
+
   await loadCloudCustomerState();
   initScrollReveal();
   openInitialProductFromHash();
