@@ -3,7 +3,7 @@
   "currency": "LKR",
   "country": "LK",
   "installment_count": 3,
-  "generated_at": "2026-12-01T09:42:25.703Z",
+  "generated_at": "2026-12-27T01:51:29.170Z",
   "products": [
     {
       "sku": "summer-friday-the-mini-lip-butter-balm-set",
@@ -4070,7 +4070,7 @@
       "koko_installment_lkr": 1545,
       "image": "https://cdn.shopify.com/s/files/1/0846/3397/7122/files/cover.png?v=1795977845",
       "url": "https://cosmetichouse.com.lk/products/celimax-the-vita-a-retinal-shot-tightening-dual-cream-50ml.html",
-      "availability": "out_of_stock",
+      "availability": "available_to_order",
       "currency": "LKR"
     },
     {
@@ -4082,7 +4082,7 @@
       "koko_installment_lkr": 1925,
       "image": "https://cdn.shopify.com/s/files/1/0846/3397/7122/files/cover_425c0edd-9e26-4a4d-9bc6-4ef2e33c9bbb.png?v=1795978305",
       "url": "https://cosmetichouse.com.lk/products/anua-pdrn-100-hyaluronic-acid-glow-pad-60-pads.html",
-      "availability": "out_of_stock",
+      "availability": "available_to_order",
       "currency": "LKR"
     },
     {
@@ -4094,7 +4094,7 @@
       "koko_installment_lkr": 1925,
       "image": "https://cdn.shopify.com/s/files/1/0846/3397/7122/files/cover_1a4be3e4-eb4e-4145-9882-184c3180c619.png?v=1795978118",
       "url": "https://cosmetichouse.com.lk/products/anua-azelaic-10-hyaluron-redness-soothing-pad-90-pads.html",
-      "availability": "in_stock",
+      "availability": "available_to_order",
       "currency": "LKR"
     },
     {
@@ -4106,7 +4106,7 @@
       "koko_installment_lkr": 1925,
       "image": "https://cdn.shopify.com/s/files/1/0846/3397/7122/files/cover_0e954d1b-eaba-4fdb-9761-92923dac216c.png?v=1795978033",
       "url": "https://cosmetichouse.com.lk/products/anua-8-hyaluronic-acid-catechin-cool-calming-pad-110-pads.html",
-      "availability": "in_stock",
+      "availability": "available_to_order",
       "currency": "LKR"
     },
     {
@@ -4118,7 +4118,7 @@
       "koko_installment_lkr": 2835,
       "image": "https://cdn.shopify.com/s/files/1/0846/3397/7122/files/cover_a2c257b4-b32f-4fb9-aff9-a89caf9fffec.png?v=1795977947",
       "url": "https://cosmetichouse.com.lk/products/medicube-glow-vanilla-hair-body-fragrance-mist.html",
-      "availability": "in_stock",
+      "availability": "available_to_order",
       "currency": "LKR"
     },
     {
@@ -4130,7 +4130,7 @@
       "koko_installment_lkr": 1692,
       "image": "https://cdn.shopify.com/s/files/1/0846/3397/7122/files/cover_23bc4f39-2ccb-46e1-a14a-23ed8497783f.png?v=1795978621",
       "url": "https://cosmetichouse.com.lk/products/dove-exfoliating-body-polish-brown-sugar-coconut-butter-298g.html",
-      "availability": "in_stock",
+      "availability": "available_to_order",
       "currency": "LKR"
     },
     {
@@ -4142,7 +4142,7 @@
       "koko_installment_lkr": 2025,
       "image": "https://cdn.shopify.com/s/files/1/0846/3397/7122/files/cover_6002dc94-22e1-48ad-ad8e-7cf15a9e1e0c.png?v=1795978552",
       "url": "https://cosmetichouse.com.lk/products/medicube-pdrn-pink-collagen-jelly-eye-mask-6-pairs.html",
-      "availability": "in_stock",
+      "availability": "available_to_order",
       "currency": "LKR"
     },
     {
@@ -4154,7 +4154,7 @@
       "koko_installment_lkr": 2697,
       "image": "https://cdn.shopify.com/s/files/1/0846/3397/7122/files/cover_06f379c5-29e8-453b-9cb7-b91b391e6ce4.png?v=1795978483",
       "url": "https://cosmetichouse.com.lk/products/medicube-pdrn-collagen-gua-sha-neck-wrinkle-cream-90g.html",
-      "availability": "in_stock",
+      "availability": "available_to_order",
       "currency": "LKR"
     },
     {
@@ -4166,7 +4166,7 @@
       "koko_installment_lkr": 3360,
       "image": "https://cdn.shopify.com/s/files/1/0846/3397/7122/files/cover_45fdc386-7e44-4c61-9828-dc8d1ecdde4c.png?v=1795978400",
       "url": "https://cosmetichouse.com.lk/products/cerave-brightening-vitamin-c-cleanser-237ml.html",
-      "availability": "in_stock",
+      "availability": "available_to_order",
       "currency": "LKR"
     },
     {
@@ -4178,7 +4178,7 @@
       "koko_installment_lkr": 1925,
       "image": "https://cdn.shopify.com/s/files/1/0846/3397/7122/files/cover_0e4cb5ee-bb96-4a5a-a2aa-fc12810a5e0f.png?v=1795978208",
       "url": "https://cosmetichouse.com.lk/products/anua-niacinamide-5-txa-brightening-pad-60-pads.html",
-      "availability": "in_stock",
+      "availability": "available_to_order",
       "currency": "LKR"
     },
     {
@@ -4190,7 +4190,7 @@
       "koko_installment_lkr": 2367,
       "image": "https://cdn.shopify.com/s/files/1/0846/3397/7122/files/5e8434f7494b635cc729d331c0018088.jpg?v=1790253649",
       "url": "https://cosmetichouse.com.lk/products/anua-pdrn-hyaluronic-acid-hydrating-capsule-face-mist.html",
-      "availability": "in_stock",
+      "availability": "available_to_order",
       "currency": "LKR"
     },
     {
@@ -4202,7 +4202,7 @@
       "koko_installment_lkr": 2779,
       "image": "https://cdn.shopify.com/s/files/1/0846/3397/7122/files/785db90516af019f9bbb05ca54d8da6f.jpg?v=1790253536",
       "url": "https://cosmetichouse.com.lk/products/lip-butter-balm-vanilla-beige.html",
-      "availability": "in_stock",
+      "availability": "available_to_order",
       "currency": "LKR"
     },
     {
@@ -4214,7 +4214,7 @@
       "koko_installment_lkr": 2779,
       "image": "https://cdn.shopify.com/s/files/1/0846/3397/7122/files/56a97c250a2344724ba70e109249d526.jpg?v=1790253139",
       "url": "https://cosmetichouse.com.lk/products/summer-friday-lip-butter-balm-pink-sugar.html",
-      "availability": "in_stock",
+      "availability": "available_to_order",
       "currency": "LKR"
     },
     {
@@ -4226,7 +4226,7 @@
       "koko_installment_lkr": 2397,
       "image": "https://cdn.shopify.com/s/files/1/0846/3397/7122/files/66990b3528ab481ccbe9d2478ec1cde2.jpg?v=1790252888",
       "url": "https://cosmetichouse.com.lk/products/medicube-age-r-glutathione-glow-capsule-cream-50ml.html",
-      "availability": "in_stock",
+      "availability": "available_to_order",
       "currency": "LKR"
     },
     {
@@ -4238,7 +4238,7 @@
       "koko_installment_lkr": 2475,
       "image": "https://cdn.shopify.com/s/files/1/0846/3397/7122/files/2dafa0b253935b0ef45e7afb2b9da602.jpg?v=1790252599",
       "url": "https://cosmetichouse.com.lk/products/medicube-hyaluronic-moisturizing-capsule-cream-50g.html",
-      "availability": "in_stock",
+      "availability": "available_to_order",
       "currency": "LKR"
     },
     {
@@ -4250,7 +4250,7 @@
       "koko_installment_lkr": 2187,
       "image": "https://cdn.shopify.com/s/files/1/0846/3397/7122/files/7717d21834375c2e74dd19dd2b52293a.jpg?v=1790251340",
       "url": "https://cosmetichouse.com.lk/products/dr-althea-aqua-marine-watery-cream-50ml.html",
-      "availability": "in_stock",
+      "availability": "available_to_order",
       "currency": "LKR"
     },
     {
@@ -4262,7 +4262,7 @@
       "koko_installment_lkr": 2016,
       "image": "https://cdn.shopify.com/s/files/1/0846/3397/7122/files/a942192e0ec14f3e8572f5ef7b9d4319.jpg?v=1790245265",
       "url": "https://cosmetichouse.com.lk/products/medicube-pdrn-hydrating-uv-serum-spf50-pa-50ml.html",
-      "availability": "in_stock",
+      "availability": "available_to_order",
       "currency": "LKR"
     },
     {
@@ -4274,7 +4274,7 @@
       "koko_installment_lkr": 1935,
       "image": "https://cdn.shopify.com/s/files/1/0846/3397/7122/files/c39514de7a2111a8a6476a621cc635f0_1.jpg?v=1790245117",
       "url": "https://cosmetichouse.com.lk/products/arencia-eraser-shot-glycolic-acid-booster-30ml.html",
-      "availability": "in_stock",
+      "availability": "available_to_order",
       "currency": "LKR"
     },
     {
@@ -4286,7 +4286,7 @@
       "koko_installment_lkr": 1935,
       "image": "https://cdn.shopify.com/s/files/1/0846/3397/7122/files/cd563ca71ca7be3392ee598e19771f12.jpg?v=1790244870",
       "url": "https://cosmetichouse.com.lk/products/arencia-txa-booster-shot-30ml.html",
-      "availability": "in_stock",
+      "availability": "available_to_order",
       "currency": "LKR"
     },
     {
@@ -4298,7 +4298,7 @@
       "koko_installment_lkr": 2994,
       "image": "https://cdn.shopify.com/s/files/1/0846/3397/7122/files/14521d5c7e39e69c58e762467dea3e7c_1.jpg?v=1790244387",
       "url": "https://cosmetichouse.com.lk/products/medicube-kojic-acid-turmeric-body-peel-shot-280ml.html",
-      "availability": "out_of_stock",
+      "availability": "available_to_order",
       "currency": "LKR"
     },
     {
@@ -4310,7 +4310,7 @@
       "koko_installment_lkr": 2994,
       "image": "https://cdn.shopify.com/s/files/1/0846/3397/7122/files/ba00bbac344647bacd2d3d2b676c4e0c.jpg?v=1790243979",
       "url": "https://cosmetichouse.com.lk/products/medicube-kojic-acid-turmeric-brightening-body-wash-400ml.html",
-      "availability": "out_of_stock",
+      "availability": "available_to_order",
       "currency": "LKR"
     },
     {
@@ -4322,7 +4322,7 @@
       "koko_installment_lkr": 2098,
       "image": "https://cdn.shopify.com/s/files/1/0846/3397/7122/files/1e32a7fed1a9694958542678a60081ee.jpg?v=1790243801",
       "url": "https://cosmetichouse.com.lk/products/medicube-kojic-acid-brightening-deodorant-vanilla-pistachio.html",
-      "availability": "in_stock",
+      "availability": "available_to_order",
       "currency": "LKR"
     },
     {
@@ -4334,7 +4334,7 @@
       "koko_installment_lkr": 3584,
       "image": "https://cdn.shopify.com/s/files/1/0846/3397/7122/files/424606f6c0347c51bda0cf1af62eb497.jpg?v=1790243632",
       "url": "https://cosmetichouse.com.lk/products/bb-lab-glutathione-c-4g-x-30-sticks.html",
-      "availability": "out_of_stock",
+      "availability": "available_to_order",
       "currency": "LKR"
     },
     {
@@ -4346,7 +4346,7 @@
       "koko_installment_lkr": 2840,
       "image": "https://cdn.shopify.com/s/files/1/0846/3397/7122/files/30f289ace46052ee7da5ccc974abd393.jpg?v=1790242992",
       "url": "https://cosmetichouse.com.lk/products/bb-lab-good-night-collagen-low-molecular-weight-collagen-2g-x-30-sticks.html",
-      "availability": "out_of_stock",
+      "availability": "available_to_order",
       "currency": "LKR"
     },
     {
@@ -4358,7 +4358,7 @@
       "koko_installment_lkr": 2697,
       "image": "https://cdn.shopify.com/s/files/1/0846/3397/7122/files/61961f747707d67f416a7f6e6ceca0ed.jpg?v=1784363344",
       "url": "https://cosmetichouse.com.lk/products/centellian24-expert-madeca-cream-active-renew-pdrn-50ml.html",
-      "availability": "in_stock",
+      "availability": "available_to_order",
       "currency": "LKR"
     },
     {
@@ -4370,7 +4370,7 @@
       "koko_installment_lkr": 2760,
       "image": "https://cdn.shopify.com/s/files/1/0846/3397/7122/files/CetaphilGentleSkinCleanser236ml.jpg?v=1784363251",
       "url": "https://cosmetichouse.com.lk/products/cetaphil-gentle-skin-cleanser-236ml.html",
-      "availability": "in_stock",
+      "availability": "available_to_order",
       "currency": "LKR"
     },
     {
@@ -4382,7 +4382,7 @@
       "koko_installment_lkr": 2847,
       "image": "https://cdn.shopify.com/s/files/1/0846/3397/7122/files/842e27802d9696fb6a8f4d3c5c5b59c3_1.jpg?v=1784363167",
       "url": "https://cosmetichouse.com.lk/products/cetaphil-oily-skin-cleanser-236ml.html",
-      "availability": "in_stock",
+      "availability": "available_to_order",
       "currency": "LKR"
     },
     {
@@ -4394,7 +4394,7 @@
       "koko_installment_lkr": 3117,
       "image": "https://cdn.shopify.com/s/files/1/0846/3397/7122/files/3f13edf0df58f644603db63c7dfa6980.jpg?v=1784363047",
       "url": "https://cosmetichouse.com.lk/products/cetaphil-moisturizing-lotion-236ml.html",
-      "availability": "in_stock",
+      "availability": "available_to_order",
       "currency": "LKR"
     },
     {
@@ -4406,7 +4406,7 @@
       "koko_installment_lkr": 2168,
       "image": "https://cdn.shopify.com/s/files/1/0846/3397/7122/files/d31cc78e7b37c2190153b903b207fcd2.jpg?v=1784362915",
       "url": "https://cosmetichouse.com.lk/products/cerave-invisible-mineral-sunscreen-spf-50.html",
-      "availability": "in_stock",
+      "availability": "available_to_order",
       "currency": "LKR"
     },
     {
@@ -4418,7 +4418,7 @@
       "koko_installment_lkr": 3440,
       "image": "https://cdn.shopify.com/s/files/1/0846/3397/7122/files/LEVELUPYOURROUTINE_25.png?v=1784362749",
       "url": "https://cosmetichouse.com.lk/products/celimax-dark-spot-retinal-shot-duo.html",
-      "availability": "in_stock",
+      "availability": "available_to_order",
       "currency": "LKR"
     },
     {
@@ -4430,7 +4430,7 @@
       "koko_installment_lkr": 1785,
       "image": "https://cdn.shopify.com/s/files/1/0846/3397/7122/files/bd228871625a57e76a894320a4fd17da_1.jpg?v=1784362633",
       "url": "https://cosmetichouse.com.lk/products/mary-may-spicule-retinol-pdrn-cream.html",
-      "availability": "in_stock",
+      "availability": "available_to_order",
       "currency": "LKR"
     },
     {
@@ -4442,7 +4442,7 @@
       "koko_installment_lkr": 1785,
       "image": "https://cdn.shopify.com/s/files/1/0846/3397/7122/files/880a5c835f731ec46bdcf843afbc5845.jpg?v=1784362424",
       "url": "https://cosmetichouse.com.lk/products/mary-may-spicule-collagen-pdrn-cream-15g.html",
-      "availability": "in_stock",
+      "availability": "available_to_order",
       "currency": "LKR"
     },
     {
@@ -4454,7 +4454,7 @@
       "koko_installment_lkr": 1935,
       "image": "https://cdn.shopify.com/s/files/1/0846/3397/7122/files/061ed423d498a136d00b6906674920cd.jpg?v=1784362332",
       "url": "https://cosmetichouse.com.lk/products/medicube-collagen-glow-sunscreen-50ml.html",
-      "availability": "in_stock",
+      "availability": "available_to_order",
       "currency": "LKR"
     },
     {
@@ -4466,7 +4466,7 @@
       "koko_installment_lkr": 4507,
       "image": "https://cdn.shopify.com/s/files/1/0846/3397/7122/files/07bc0763303d9f7513a34ffd84f1ccf7.jpg?v=1784362259",
       "url": "https://cosmetichouse.com.lk/products/sol-de-janeiro-bom-dia-jet-set.html",
-      "availability": "out_of_stock",
+      "availability": "available_to_order",
       "currency": "LKR"
     },
     {
@@ -4478,7 +4478,7 @@
       "koko_installment_lkr": 4507,
       "image": "https://cdn.shopify.com/s/files/1/0846/3397/7122/files/ca682b14875720dd41c924758ed852db.jpg?v=1784362165",
       "url": "https://cosmetichouse.com.lk/products/sol-de-janeiro-delicia-drench-jet-set.html",
-      "availability": "out_of_stock",
+      "availability": "available_to_order",
       "currency": "LKR"
     },
     {
@@ -4490,7 +4490,7 @@
       "koko_installment_lkr": 4507,
       "image": "https://cdn.shopify.com/s/files/1/0846/3397/7122/files/ca863929a0301390cca59a93c5f0899f_1.jpg?v=1784362077",
       "url": "https://cosmetichouse.com.lk/products/sol-de-janeiro-beija-flor™-jet-set.html",
-      "availability": "out_of_stock",
+      "availability": "available_to_order",
       "currency": "LKR"
     },
     {
@@ -4502,7 +4502,7 @@
       "koko_installment_lkr": 4416,
       "image": "https://cdn.shopify.com/s/files/1/0846/3397/7122/files/2d3a5d8961548e4dd409c47b0233cb9b.jpg?v=1784361904",
       "url": "https://cosmetichouse.com.lk/products/sol-de-janeiro-brazilian-bum-bum-jet-set.html",
-      "availability": "in_stock",
+      "availability": "available_to_order",
       "currency": "LKR"
     },
     {
@@ -4514,7 +4514,7 @@
       "koko_installment_lkr": 1935,
       "image": "https://cdn.shopify.com/s/files/1/0846/3397/7122/files/4dd41e50234fc1c483dbe12aeead74eb.jpg?v=1784361772",
       "url": "https://cosmetichouse.com.lk/products/dr-althea-aqua-glowing-sunscreen-spf50-45ml.html",
-      "availability": "in_stock",
+      "availability": "available_to_order",
       "currency": "LKR"
     },
     {
@@ -4526,7 +4526,7 @@
       "koko_installment_lkr": 1995,
       "image": "https://cdn.shopify.com/s/files/1/0846/3397/7122/files/902bf065e0328ba0ac5d31e02c49ea54.jpg?v=1784361536",
       "url": "https://cosmetichouse.com.lk/products/anua-zero-cast-moisturizing-finish-sunscreen-50ml.html",
-      "availability": "in_stock",
+      "availability": "available_to_order",
       "currency": "LKR"
     },
     {
@@ -4538,7 +4538,7 @@
       "koko_installment_lkr": 1770,
       "image": "https://cdn.shopify.com/s/files/1/0846/3397/7122/files/3bce6517ed61a8777c8462be4ede2a72.jpg?v=1784361367",
       "url": "https://cosmetichouse.com.lk/products/celimax-pore-dark-spot-brightening-care-sunscreen-50ml.html",
-      "availability": "in_stock",
+      "availability": "available_to_order",
       "currency": "LKR"
     },
     {
@@ -4550,7 +4550,7 @@
       "koko_installment_lkr": 2326,
       "image": "https://cdn.shopify.com/s/files/1/0846/3397/7122/files/ef7544640405ca6515f726356688ea08.jpg?v=1784361116",
       "url": "https://cosmetichouse.com.lk/products/dr-althea-melaclear-cream-20g.html",
-      "availability": "in_stock",
+      "availability": "available_to_order",
       "currency": "LKR"
     },
     {
@@ -4562,7 +4562,7 @@
       "koko_installment_lkr": 1935,
       "image": "https://cdn.shopify.com/s/files/1/0846/3397/7122/files/c5940bf388fbebc20dfc516f65f612b9_1.jpg?v=1784360522",
       "url": "https://cosmetichouse.com.lk/products/arencia-retinal-booster-shot-30ml-1.html",
-      "availability": "in_stock",
+      "availability": "available_to_order",
       "currency": "LKR"
     },
     {
@@ -4574,7 +4574,7 @@
       "koko_installment_lkr": 1505,
       "image": "https://cdn.shopify.com/s/files/1/0846/3397/7122/files/c2053d27d9a8c2abad1b161a59a501ab.jpg?v=1784359179",
       "url": "https://cosmetichouse.com.lk/products/arencia-vitamin-c-booster-shot-30ml.html",
-      "availability": "in_stock",
+      "availability": "available_to_order",
       "currency": "LKR"
     },
     {
@@ -4586,7 +4586,7 @@
       "koko_installment_lkr": 1185,
       "image": "https://cdn.shopify.com/s/files/1/0846/3397/7122/files/c87d8149c6a56ec05220ffcd21df216b_1.jpg?v=1781937048",
       "url": "https://cosmetichouse.com.lk/products/vaseline®-intensive-care-cocoa-radiant-gel-oil-200ml.html",
-      "availability": "in_stock",
+      "availability": "available_to_order",
       "currency": "LKR"
     },
     {
@@ -4598,7 +4598,7 @@
       "koko_installment_lkr": 1785,
       "image": "https://cdn.shopify.com/s/files/1/0846/3397/7122/files/43c5f1a147e2b501e8072626c5bcac40.jpg?v=1781936746",
       "url": "https://cosmetichouse.com.lk/products/vaseline-golden-hour-glow-bronze-body-shimmer-gel-oil-200ml.html",
-      "availability": "in_stock",
+      "availability": "available_to_order",
       "currency": "LKR"
     },
     {
@@ -4610,7 +4610,7 @@
       "koko_installment_lkr": 1635,
       "image": "https://cdn.shopify.com/s/files/1/0846/3397/7122/files/657517581cd2161dfca98da2131cad07.jpg?v=1781932627",
       "url": "https://cosmetichouse.com.lk/products/vaseline-sunlit-glow-body-shimmer-gel-oil-200mll.html",
-      "availability": "in_stock",
+      "availability": "available_to_order",
       "currency": "LKR"
     },
     {
@@ -4622,7 +4622,7 @@
       "koko_installment_lkr": 1785,
       "image": "https://cdn.shopify.com/s/files/1/0846/3397/7122/files/Untitled-VaselineIntensiveCareCocoaRadiantBodyGelOil200ml.jpg?v=1781932409",
       "url": "https://cosmetichouse.com.lk/products/vaseline-intensive-care-cocoa-radiant-body-gel-oil-200ml.html",
-      "availability": "in_stock",
+      "availability": "available_to_order",
       "currency": "LKR"
     },
     {
@@ -4634,7 +4634,7 @@
       "koko_installment_lkr": 1935,
       "image": "https://cdn.shopify.com/s/files/1/0846/3397/7122/files/3bdfa82be60f3dafd50c87938a152444.jpg?v=1781932128",
       "url": "https://cosmetichouse.com.lk/products/arencia-pdrn-booster-shot-30ml.html",
-      "availability": "in_stock",
+      "availability": "available_to_order",
       "currency": "LKR"
     }
   ],
@@ -6328,6 +6328,246 @@
       "sku": "cerave-resurfacing-retinol-serum-1",
       "availability": "available_to_order",
       "product_url": "https://cosmetichouse.com.lk/products/cerave-resurfacing-retinol-serum-1.html"
+    },
+    {
+      "sku": "celimax-the-vita-a-retinal-shot-tightening-dual-cream-50ml",
+      "availability": "available_to_order",
+      "product_url": "https://cosmetichouse.com.lk/products/celimax-the-vita-a-retinal-shot-tightening-dual-cream-50ml.html"
+    },
+    {
+      "sku": "anua-pdrn-100-hyaluronic-acid-glow-pad-60-pads",
+      "availability": "available_to_order",
+      "product_url": "https://cosmetichouse.com.lk/products/anua-pdrn-100-hyaluronic-acid-glow-pad-60-pads.html"
+    },
+    {
+      "sku": "anua-azelaic-10-hyaluron-redness-soothing-pad-90-pads",
+      "availability": "available_to_order",
+      "product_url": "https://cosmetichouse.com.lk/products/anua-azelaic-10-hyaluron-redness-soothing-pad-90-pads.html"
+    },
+    {
+      "sku": "anua-8-hyaluronic-acid-catechin-cool-calming-pad-110-pads",
+      "availability": "available_to_order",
+      "product_url": "https://cosmetichouse.com.lk/products/anua-8-hyaluronic-acid-catechin-cool-calming-pad-110-pads.html"
+    },
+    {
+      "sku": "medicube-glow-vanilla-hair-body-fragrance-mist",
+      "availability": "available_to_order",
+      "product_url": "https://cosmetichouse.com.lk/products/medicube-glow-vanilla-hair-body-fragrance-mist.html"
+    },
+    {
+      "sku": "dove-exfoliating-body-polish-brown-sugar-coconut-butter-298g",
+      "availability": "available_to_order",
+      "product_url": "https://cosmetichouse.com.lk/products/dove-exfoliating-body-polish-brown-sugar-coconut-butter-298g.html"
+    },
+    {
+      "sku": "medicube-pdrn-pink-collagen-jelly-eye-mask-6-pairs",
+      "availability": "available_to_order",
+      "product_url": "https://cosmetichouse.com.lk/products/medicube-pdrn-pink-collagen-jelly-eye-mask-6-pairs.html"
+    },
+    {
+      "sku": "medicube-pdrn-collagen-gua-sha-neck-wrinkle-cream-90g",
+      "availability": "available_to_order",
+      "product_url": "https://cosmetichouse.com.lk/products/medicube-pdrn-collagen-gua-sha-neck-wrinkle-cream-90g.html"
+    },
+    {
+      "sku": "cerave-brightening-vitamin-c-cleanser-237ml",
+      "availability": "available_to_order",
+      "product_url": "https://cosmetichouse.com.lk/products/cerave-brightening-vitamin-c-cleanser-237ml.html"
+    },
+    {
+      "sku": "anua-niacinamide-5-txa-brightening-pad-60-pads",
+      "availability": "available_to_order",
+      "product_url": "https://cosmetichouse.com.lk/products/anua-niacinamide-5-txa-brightening-pad-60-pads.html"
+    },
+    {
+      "sku": "anua-pdrn-hyaluronic-acid-hydrating-capsule-face-mist",
+      "availability": "available_to_order",
+      "product_url": "https://cosmetichouse.com.lk/products/anua-pdrn-hyaluronic-acid-hydrating-capsule-face-mist.html"
+    },
+    {
+      "sku": "lip-butter-balm-vanilla-beige",
+      "availability": "available_to_order",
+      "product_url": "https://cosmetichouse.com.lk/products/lip-butter-balm-vanilla-beige.html"
+    },
+    {
+      "sku": "summer-friday-lip-butter-balm-pink-sugar",
+      "availability": "available_to_order",
+      "product_url": "https://cosmetichouse.com.lk/products/summer-friday-lip-butter-balm-pink-sugar.html"
+    },
+    {
+      "sku": "medicube-age-r-glutathione-glow-capsule-cream-50ml",
+      "availability": "available_to_order",
+      "product_url": "https://cosmetichouse.com.lk/products/medicube-age-r-glutathione-glow-capsule-cream-50ml.html"
+    },
+    {
+      "sku": "medicube-hyaluronic-moisturizing-capsule-cream-50g",
+      "availability": "available_to_order",
+      "product_url": "https://cosmetichouse.com.lk/products/medicube-hyaluronic-moisturizing-capsule-cream-50g.html"
+    },
+    {
+      "sku": "dr-althea-aqua-marine-watery-cream-50ml",
+      "availability": "available_to_order",
+      "product_url": "https://cosmetichouse.com.lk/products/dr-althea-aqua-marine-watery-cream-50ml.html"
+    },
+    {
+      "sku": "medicube-pdrn-hydrating-uv-serum-spf50-pa-50ml",
+      "availability": "available_to_order",
+      "product_url": "https://cosmetichouse.com.lk/products/medicube-pdrn-hydrating-uv-serum-spf50-pa-50ml.html"
+    },
+    {
+      "sku": "arencia-eraser-shot-glycolic-acid-booster-30ml",
+      "availability": "available_to_order",
+      "product_url": "https://cosmetichouse.com.lk/products/arencia-eraser-shot-glycolic-acid-booster-30ml.html"
+    },
+    {
+      "sku": "arencia-txa-booster-shot-30ml",
+      "availability": "available_to_order",
+      "product_url": "https://cosmetichouse.com.lk/products/arencia-txa-booster-shot-30ml.html"
+    },
+    {
+      "sku": "medicube-kojic-acid-turmeric-body-peel-shot-280ml",
+      "availability": "available_to_order",
+      "product_url": "https://cosmetichouse.com.lk/products/medicube-kojic-acid-turmeric-body-peel-shot-280ml.html"
+    },
+    {
+      "sku": "medicube-kojic-acid-turmeric-brightening-body-wash-400ml",
+      "availability": "available_to_order",
+      "product_url": "https://cosmetichouse.com.lk/products/medicube-kojic-acid-turmeric-brightening-body-wash-400ml.html"
+    },
+    {
+      "sku": "medicube-kojic-acid-brightening-deodorant-vanilla-pistachio",
+      "availability": "available_to_order",
+      "product_url": "https://cosmetichouse.com.lk/products/medicube-kojic-acid-brightening-deodorant-vanilla-pistachio.html"
+    },
+    {
+      "sku": "bb-lab-glutathione-c-4g-x-30-sticks",
+      "availability": "available_to_order",
+      "product_url": "https://cosmetichouse.com.lk/products/bb-lab-glutathione-c-4g-x-30-sticks.html"
+    },
+    {
+      "sku": "bb-lab-good-night-collagen-low-molecular-weight-collagen-2g-x-30-sticks",
+      "availability": "available_to_order",
+      "product_url": "https://cosmetichouse.com.lk/products/bb-lab-good-night-collagen-low-molecular-weight-collagen-2g-x-30-sticks.html"
+    },
+    {
+      "sku": "centellian24-expert-madeca-cream-active-renew-pdrn-50ml",
+      "availability": "available_to_order",
+      "product_url": "https://cosmetichouse.com.lk/products/centellian24-expert-madeca-cream-active-renew-pdrn-50ml.html"
+    },
+    {
+      "sku": "cetaphil-gentle-skin-cleanser-236ml",
+      "availability": "available_to_order",
+      "product_url": "https://cosmetichouse.com.lk/products/cetaphil-gentle-skin-cleanser-236ml.html"
+    },
+    {
+      "sku": "cetaphil-oily-skin-cleanser-236ml",
+      "availability": "available_to_order",
+      "product_url": "https://cosmetichouse.com.lk/products/cetaphil-oily-skin-cleanser-236ml.html"
+    },
+    {
+      "sku": "cetaphil-moisturizing-lotion-236ml",
+      "availability": "available_to_order",
+      "product_url": "https://cosmetichouse.com.lk/products/cetaphil-moisturizing-lotion-236ml.html"
+    },
+    {
+      "sku": "cerave-invisible-mineral-sunscreen-spf-50",
+      "availability": "available_to_order",
+      "product_url": "https://cosmetichouse.com.lk/products/cerave-invisible-mineral-sunscreen-spf-50.html"
+    },
+    {
+      "sku": "celimax-dark-spot-retinal-shot-duo",
+      "availability": "available_to_order",
+      "product_url": "https://cosmetichouse.com.lk/products/celimax-dark-spot-retinal-shot-duo.html"
+    },
+    {
+      "sku": "mary-may-spicule-retinol-pdrn-cream",
+      "availability": "available_to_order",
+      "product_url": "https://cosmetichouse.com.lk/products/mary-may-spicule-retinol-pdrn-cream.html"
+    },
+    {
+      "sku": "mary-may-spicule-collagen-pdrn-cream-15g",
+      "availability": "available_to_order",
+      "product_url": "https://cosmetichouse.com.lk/products/mary-may-spicule-collagen-pdrn-cream-15g.html"
+    },
+    {
+      "sku": "medicube-collagen-glow-sunscreen-50ml",
+      "availability": "available_to_order",
+      "product_url": "https://cosmetichouse.com.lk/products/medicube-collagen-glow-sunscreen-50ml.html"
+    },
+    {
+      "sku": "sol-de-janeiro-bom-dia-jet-set",
+      "availability": "available_to_order",
+      "product_url": "https://cosmetichouse.com.lk/products/sol-de-janeiro-bom-dia-jet-set.html"
+    },
+    {
+      "sku": "sol-de-janeiro-delicia-drench-jet-set",
+      "availability": "available_to_order",
+      "product_url": "https://cosmetichouse.com.lk/products/sol-de-janeiro-delicia-drench-jet-set.html"
+    },
+    {
+      "sku": "sol-de-janeiro-beija-flor™-jet-set",
+      "availability": "available_to_order",
+      "product_url": "https://cosmetichouse.com.lk/products/sol-de-janeiro-beija-flor™-jet-set.html"
+    },
+    {
+      "sku": "sol-de-janeiro-brazilian-bum-bum-jet-set",
+      "availability": "available_to_order",
+      "product_url": "https://cosmetichouse.com.lk/products/sol-de-janeiro-brazilian-bum-bum-jet-set.html"
+    },
+    {
+      "sku": "dr-althea-aqua-glowing-sunscreen-spf50-45ml",
+      "availability": "available_to_order",
+      "product_url": "https://cosmetichouse.com.lk/products/dr-althea-aqua-glowing-sunscreen-spf50-45ml.html"
+    },
+    {
+      "sku": "anua-zero-cast-moisturizing-finish-sunscreen-50ml",
+      "availability": "available_to_order",
+      "product_url": "https://cosmetichouse.com.lk/products/anua-zero-cast-moisturizing-finish-sunscreen-50ml.html"
+    },
+    {
+      "sku": "celimax-pore-dark-spot-brightening-care-sunscreen-50ml",
+      "availability": "available_to_order",
+      "product_url": "https://cosmetichouse.com.lk/products/celimax-pore-dark-spot-brightening-care-sunscreen-50ml.html"
+    },
+    {
+      "sku": "dr-althea-melaclear-cream-20g",
+      "availability": "available_to_order",
+      "product_url": "https://cosmetichouse.com.lk/products/dr-althea-melaclear-cream-20g.html"
+    },
+    {
+      "sku": "arencia-retinal-booster-shot-30ml-1",
+      "availability": "available_to_order",
+      "product_url": "https://cosmetichouse.com.lk/products/arencia-retinal-booster-shot-30ml-1.html"
+    },
+    {
+      "sku": "arencia-vitamin-c-booster-shot-30ml",
+      "availability": "available_to_order",
+      "product_url": "https://cosmetichouse.com.lk/products/arencia-vitamin-c-booster-shot-30ml.html"
+    },
+    {
+      "sku": "vaseline®-intensive-care-cocoa-radiant-gel-oil-200ml",
+      "availability": "available_to_order",
+      "product_url": "https://cosmetichouse.com.lk/products/vaseline®-intensive-care-cocoa-radiant-gel-oil-200ml.html"
+    },
+    {
+      "sku": "vaseline-golden-hour-glow-bronze-body-shimmer-gel-oil-200ml",
+      "availability": "available_to_order",
+      "product_url": "https://cosmetichouse.com.lk/products/vaseline-golden-hour-glow-bronze-body-shimmer-gel-oil-200ml.html"
+    },
+    {
+      "sku": "vaseline-sunlit-glow-body-shimmer-gel-oil-200mll",
+      "availability": "available_to_order",
+      "product_url": "https://cosmetichouse.com.lk/products/vaseline-sunlit-glow-body-shimmer-gel-oil-200mll.html"
+    },
+    {
+      "sku": "vaseline-intensive-care-cocoa-radiant-body-gel-oil-200ml",
+      "availability": "available_to_order",
+      "product_url": "https://cosmetichouse.com.lk/products/vaseline-intensive-care-cocoa-radiant-body-gel-oil-200ml.html"
+    },
+    {
+      "sku": "arencia-pdrn-booster-shot-30ml",
+      "availability": "available_to_order",
+      "product_url": "https://cosmetichouse.com.lk/products/arencia-pdrn-booster-shot-30ml.html"
     }
   ]
 }
