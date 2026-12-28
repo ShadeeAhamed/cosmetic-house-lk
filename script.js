@@ -503,7 +503,9 @@ function slugify(value) {
 }
 
 function productPageUrl(product) {
-  return `products/${encodeURIComponent(String(product.slug || "").replace(/[^a-z0-9-]/gi, ""))}.html`;
+  // Keep shoppers inside the storefront's built-in product detail view.
+  const slug = String(product.slug || "").replace(/[^a-z0-9-]/gi, "");
+  return `#product/${encodeURIComponent(slug)}`;
 }
 
 function categoryPageUrl(category) {
@@ -1414,7 +1416,13 @@ function renderQuickView(index) {
 }
 
 function openInitialProductFromHash() {
-  const slug = window.location.hash.replace("#product/", "");
+  if (!window.location.hash.startsWith("#product/")) return;
+  let slug = window.location.hash.slice("#product/".length);
+  try {
+    slug = decodeURIComponent(slug);
+  } catch {
+    return;
+  }
   if (!slug) return;
   const index = products.findIndex((product) => product.slug === slug);
   if (index >= 0) renderProductPage(index);
@@ -1970,6 +1978,16 @@ filterRow.addEventListener("click", (event) => {
   const button = event.target.closest("[data-category]");
   if (!button) return;
   if (button instanceof HTMLAnchorElement) return;
+});
+
+// Product links stay in the storefront and respond to direct links/back-forward navigation.
+window.addEventListener("hashchange", () => {
+  if (window.location.hash.startsWith("#product/")) {
+    openInitialProductFromHash();
+    return;
+  }
+  productPage.hidden = true;
+  document.body.classList.remove("product-mode");
 });
 
 productGrid.addEventListener("click", (event) => {
