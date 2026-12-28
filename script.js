@@ -503,7 +503,7 @@ function slugify(value) {
 }
 
 function productPageUrl(product) {
-  return `products/${encodeURIComponent(String(product.slug || "").replace(/[^a-z0-9-]/gi, ""))}.html`;
+  return `products/${encodeURIComponent(String(product.slug || "").trim())}.html`;
 }
 
 function categoryPageUrl(category) {
