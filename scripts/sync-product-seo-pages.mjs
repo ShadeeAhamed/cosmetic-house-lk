@@ -54,7 +54,7 @@ function replaceMetaContent(html, selector, value) {
 }
 
 function replaceJsonLd(html, product, price, canonical, imageUrl, description) {
-  return html.replace(/(<script type="application\/ld\+json">)([\\s\\S]*?)(<\\/script>)/i, (_match, open, raw, close) => {
+  return html.replace(/(<script type="application\/ld\+json">)([\s\S]*?)(<\/script>)/i, (_match, open, raw, close) => {
     let data;
     try { data = JSON.parse(raw); } catch { throw new Error(`Invalid product JSON-LD for ${product.slug}`); }
     data.name = product.name;
@@ -95,7 +95,7 @@ export function syncProductPageHtml(html, product) {
   const title = `${name} in Sri Lanka | ${brand} | Cosmetic House.lk`;
   let output = html;
 
-  output = output.replace(/<title>[\\s\\S]*?<\\/title>/i, `<title>${escapeHtml(title)}</title>`);
+  output = output.replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeHtml(title)}</title>`);
   output = output.replace(/(<link rel="canonical" href=")[^"]*(")/i, `$1${canonical}$2`);
   output = replaceMetaContent(output, 'name="description"', description);
   output = replaceMetaContent(output, 'property="og:title"', title);
@@ -124,14 +124,14 @@ export function syncProductPageHtml(html, product) {
   }
 
   output = output.replace(
-    /<div class="koko-installment seo-koko">[\\s\\S]*?<\\/div>/,
+    /<div class="koko-installment seo-koko">[\s\S]*?<\/div>/,
     '<div class="koko-installment seo-koko"><span>KOKO payments coming soon</span></div>',
   );
   output = output
-    .replace(/,"availability":"https:\\/\\/schema\\.org\\/InStock"/g, "")
-    .replace(/"availability":"https:\\/\\/schema\\.org\\/InStock",/g, "");
+    .replace(/,"availability":"https:\/\/schema\.org\/InStock"/g, "")
+    .replace(/"availability":"https:\/\/schema\.org\/InStock",/g, "");
 
-  if (/Or pay in 3\\s*x\\s*LKR|schema\\.org\\/InStock/.test(output)) {
+  if (/Or pay in 3\s*x\s*LKR|schema\.org\/InStock/.test(output)) {
     throw new Error(`Inactive payment or unverified stock claim remains in ${product.slug}`);
   }
   return output;
@@ -140,7 +140,7 @@ export function syncProductPageHtml(html, product) {
 export function syncProductListingHtml(html, productsBySlug) {
   let matched = 0;
   const output = html.replace(
-    /(<a class="seo-list-card" href="products\\/([^"]+)\\.html">[\\s\\S]*?<span>)[^<]*(<\\/span>\\s*<strong>)/g,
+    /(<a class="seo-list-card" href="products\/([^"]+)\.html">[\s\S]*?<span>)[^<]*(<\/span>\s*<strong>)/g,
     (full, prefix, slug, suffix) => {
       const product = productsBySlug.get(slug);
       if (!product) return full;
@@ -148,7 +148,7 @@ export function syncProductListingHtml(html, productsBySlug) {
       return `${prefix}${escapeHtml(product.brand || "Cosmetic House")}${suffix}`;
     },
   ).replace(
-    /(<a class="seo-list-card" href="products\\/([^"]+)\\.html">[\\s\\S]*?<small>)[^<]*(<\\/small><\\/a>)/g,
+    /(<a class="seo-list-card" href="products\/([^"]+)\.html">[\s\S]*?<small>)[^<]*(<\/small><\/a>)/g,
     (full, prefix, slug, suffix) => {
       const product = productsBySlug.get(slug);
       if (!product) return full;
