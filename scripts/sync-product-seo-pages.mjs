@@ -16,7 +16,7 @@ function escapeHtml(value) {
 
 function isPlaceholder(value) {
   const text = String(value ?? "").trim();
-  return !text || /listed as a (?:Beauty|product|item)|confirm availability, final supplier price|adds more choice to the Cosmetic House catalog|can be paired into a guided routine|supplier-approved product image slot|customers looking for this product type/i.test(text);
+  return !text || /listed as a (?:Beauty|product|item)|confirm availability, final supplier price|adds more choice to the Cosmetic House catalog|can be paired into a guided routine|supplier-approved product image slot|customers looking for this product type|use according to product label directions|patch test when trying a new cosmetic product|pair with a simple routine and avoid adding too many active product steps at once/i.test(text);
 }
 
 function productSummary(product) {
