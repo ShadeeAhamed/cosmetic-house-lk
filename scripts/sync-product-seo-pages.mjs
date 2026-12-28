@@ -103,8 +103,8 @@ export function syncProductPageHtml(html, product) {
   output = replaceMetaContent(output, 'property="og:image"', imageUrl);
   output = replaceJsonLd(output, product, price, canonical, imageUrl, description);
 
-  output = output.replace(/(<img\\b[^>]*\\bsrc=")[^"]*(")/i, `$1../${imagePath}$2`);
-  output = output.replace(/(<img\\b[^>]*\\balt=")[^"]*(")/i, `$1${escapeHtml(name)} at Cosmetic House.lk$2`);
+  output = output.replace(/(<div class="seo-product-image">[\\s\\S]*?<img\\b[^>]*\\bsrc=")[^"]*(")/i, (_match, prefix, suffix) => `${prefix}../${imagePath}${suffix}`);
+  output = output.replace(/(<div class="seo-product-image">[\\s\\S]*?<img\\b[^>]*\\balt=")[^"]*(")/i, (_match, prefix, suffix) => `${prefix}${escapeHtml(name)} at Cosmetic House.lk${suffix}`);
   output = output.replace(/(<nav class="breadcrumb">[\\s\\S]*?<span>)[^<]*(<\\/span>)/i, `$1${escapeHtml(name)}$2`);
   output = output.replace(/(<p class="eyebrow">)[\\s\\S]*?(<\\/p>)/i, `$1${escapeHtml(brand)} / ${escapeHtml(category)}$2`);
   output = output.replace(/(<h1>)[\\s\\S]*?(<\\/h1>)/i, `$1${escapeHtml(name)}$2`);
