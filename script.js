@@ -507,12 +507,22 @@ function productPageUrl(product) {
 }
 
 function categoryPageUrl(category) {
-  if (!category || category === "All") return "products.html";
-  return `products.html#category-${slugify(category)}`;
+  if (!category || category === "All") return "index.html#shop";
+  return `index.html?category=${encodeURIComponent(category)}#shop`;
 }
 
 function brandPageUrl(brand) {
-  return `products.html#brand-${slugify(brand)}`;
+  if (!brand) return "index.html#shop";
+  return `index.html?brand=${encodeURIComponent(brand)}#shop`;
+}
+
+function applyCatalogRouteFromUrl() {
+  const params = new URLSearchParams(window.location.search);
+  const category = params.get("category");
+  const brand = params.get("brand");
+  if (category) state.category = category.trim();
+  if (brand) state.brand = normalizeText(brand);
+  state.visibleCount = 10;
 }
 
 function kokoInstallmentValue(price) {
@@ -2810,6 +2820,7 @@ assetFile?.addEventListener("change", () => {
 });
 
 async function initStorefront() {
+  applyCatalogRouteFromUrl();
   setTheme(localStorage.getItem("cosmetic-house-theme") || "light");
   initScrollReveal();
   trackWebsiteVisit();
