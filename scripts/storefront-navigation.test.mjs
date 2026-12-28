@@ -62,3 +62,34 @@ test("category and brand links resolve to the live storefront filter instead of 
   assert.match(script, /params\.get\("brand"\)/);
   assert.match(script, /applyCatalogRouteFromUrl\(\);/);
 });
+
+test("product stickers show real catalogue categories instead of fabricated popularity labels", () => {
+  const tagSource = script.match(/function productTag\(product\) \{[\s\S]*?\n\}/)?.[0];
+  assert.ok(tagSource, "productTag function should exist");
+  const productTag = new Function(`${tagSource}; return productTag;`)();
+  assert.equal(productTag({ category:"Best Moving", type:"Beauty" }), "Best Moving");
+});
+
+test("skincare masks are not incorrectly described as hair-care products", () => {
+  const noteSource = script.match(/function productDisplayNote\(product\) \{[\s\S]*?\n\}/)?.[0];
+  assert.ok(noteSource, "productDisplayNote function should exist");
+  const productDisplayNote = new Function(
+    "productText",
+    `${noteSource}; return productDisplayNote;`,
+  )((product) => `${product.name} ${product.category} ${product.type}`.toLowerCase());
+  const skincareMask = productDisplayNote({
+    name:"Beauty of Joseon Ground Rice and Honey Glow Mask",
+    category:"Best Moving",
+    type:"Beauty",
+    note:"Beauty selected for Cosmetic House LK customers.",
+  });
+  const hairOil = productDisplayNote({
+    name:"Mielle Rosemary Mint Scalp Hair Oil",
+    category:"Hair Care",
+    type:"Hair",
+    note:"Beauty selected for Cosmetic House LK customers.",
+  });
+  assert.match(skincareMask, /treatment mask/);
+  assert.doesNotMatch(skincareMask, /hair-care/);
+  assert.match(hairOil, /hair-care/);
+});
