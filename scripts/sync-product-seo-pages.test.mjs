@@ -17,7 +17,7 @@ test("syncs catalogue data across product page metadata, image, schema, and pric
   <body><header><img src="../cosmetic-house-logo.jpeg" alt="Cosmetic House logo" /></header><nav class="breadcrumb"><span>Old name</span></nav>
   <div class="seo-product-image"><img src="../old.jpg" alt="Old name" /></div>
   <div class="seo-product-copy"><p class="eyebrow">Old brand / Old category</p><h1>Old name</h1><p>Old summary</p><strong class="seo-price">LKR 3,955</strong>
-  <div class="koko-installment seo-koko"><span>Or pay in 3 x LKR 1,319 with KOKO</span></div></div>
+  <div class="koko-installment seo-koko"><span>Or pay in 3 x LKR 1,319 with KOKO</span></div><div class="seo-actions"><a class="button primary" href="../index.html#product/old">View product</a><a class="button secondary" href="../index.html#shop">Shop all beauty</a></div></div>
   <section><article><strong>Why use it</strong><p>Old benefits</p></article>
   <article><strong>Best for</strong><p>Old best for</p></article>
   <article><strong>How to use</strong><p>Old use</p></article>
@@ -34,6 +34,8 @@ test("syncs catalogue data across product page metadata, image, schema, and pric
   assert.match(updated, /A verified lightweight serum description/);
   assert.match(updated, /assets\/products\/test-serum\.jpg/);
   assert.match(updated, /"price":5150/);
+  assert.match(updated, /href="\.\.\/index\.html#product\/test-serum">View product<\/a>/);
+  assert.match(updated, /href="\.\.\/index\.html#shop">Shop all beauty<\/a>/);
   assert.match(updated, /LKR 5,150/);
   assert.match(updated, /KOKO payments coming soon/);
   assert.doesNotMatch(updated, /Or pay in 3/);
@@ -50,6 +52,7 @@ test("replaces placeholder catalogue copy with safe, non-invented product guidan
   <nav class="breadcrumb"><span>Old</span></nav><img src="../old.jpg" alt="Old" />
   <p class="eyebrow">Old</p><h1>Old</h1><p>Old</p><strong class="seo-price">LKR 100</strong>
   <div class="koko-installment seo-koko"><span>Old</span></div>
+  <div class="seo-actions"><a class="button primary" href="../index.html#product/old">View product</a><a class="button secondary" href="../index.html#shop">Shop all beauty</a></div>
   <article><strong>Why use it</strong><p>Old</p></article>
   <article><strong>Best for</strong><p>Old</p></article>
   <article><strong>How to use</strong><p>Old</p></article>
