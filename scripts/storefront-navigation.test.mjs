@@ -1,0 +1,55 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile, readdir } from "node:fs/promises";
+import { join } from "node:path";
+
+const root = new URL("../", import.meta.url);
+const [catalogue, listing, index, script, productFiles] = await Promise.all([
+  readFile(new URL("../catalog-data.json", import.meta.url), "utf8").then(JSON.parse),
+  readFile(new URL("../products.html", import.meta.url), "utf8"),
+  readFile(new URL("../index.html", import.meta.url), "utf8"),
+  readFile(new URL("../script.js", import.meta.url), "utf8"),
+  readdir(new URL("../products/", import.meta.url)),
+]);
+const slugs = catalogue.map((product) => product.slug);
+const pageFiles = new Set(productFiles.filter((file) => file.endsWith(".html")));
+const listingSlugs = [...listing.matchAll(/href="products\/([^"]+)\.html"/g)].map((match) => match[1]);
+
+test("every catalogue product appears once in the All Products directory", () => {
+  assert.equal(new Set(slugs).size, catalogue.length, "catalogue slugs must be unique");
+  assert.equal(new Set(listingSlugs).size, listingSlugs.length, "directory must not contain duplicate product links");
+  assert.deepEqual([...listingSlugs].sort(), [...slugs].sort());
+});
+
+test("every catalogue product has a dedicated static product page", () => {
+  const missing = slugs.filter((slug) => !pageFiles.has(`${slug}.html`));
+  assert.deepEqual(missing, []);
+});
+
+test("all static product pages return to the matching product detail and the full shop", async () => {
+  const failures = [];
+  for (const product of catalogue) {
+    const html = await readFile(join(new URL("../products/", import.meta.url).pathname, `${product.slug}.html`), "utf8");
+    const viewHref = `href="../index.html#product/${product.slug}"`;
+    if (!html.includes(viewHref)) failures.push(`${product.slug}: missing View product route`);
+    if (!html.includes('href="../index.html#shop"')) failures.push(`${product.slug}: missing Shop all beauty route`);
+    if (!html.includes('href="../index.html#top"') && !html.includes('href="../index.html"')) failures.push(`${product.slug}: missing home route`);
+  }
+  assert.deepEqual(failures, []);
+});
+
+test("storefront cards and search suggestions use dedicated product URLs", () => {
+  assert.match(script, /return `products\/\$\{encodeURIComponent\(String\(product\.slug/);
+  assert.match(script, /href="\$\{productPageUrl\(product\)\}"/);
+  assert.match(script, /function openInitialProductFromHash\(\)/);
+  assert.match(script, /decodeURIComponent\(slug\)/);
+});
+
+test("Back to shop closes the in-app product view and clears the product hash", () => {
+  assert.match(index, /data-product-page hidden/);
+  assert.match(index, /data-back-shop/);
+  assert.match(script, /document\.querySelector\("\[data-back-shop\]"\)\.addEventListener/);
+  assert.match(script, /productPage\.hidden = true/);
+  assert.match(script, /document\.body\.classList\.remove\("product-mode"\)/);
+  assert.match(script, /history\.replaceState\(null, "", "#top"\)/);
+});
