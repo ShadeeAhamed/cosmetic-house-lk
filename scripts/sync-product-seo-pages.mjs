@@ -103,12 +103,12 @@ export function syncProductPageHtml(html, product) {
   output = replaceMetaContent(output, 'property="og:image"', imageUrl);
   output = replaceJsonLd(output, product, price, canonical, imageUrl, description);
 
-  output = output.replace(/(<div class="seo-product-image">[\\s\\S]*?<img\\b[^>]*\\bsrc=")[^"]*(")/i, (_match, prefix, suffix) => `${prefix}../${imagePath}${suffix}`);
-  output = output.replace(/(<div class="seo-product-image">[\\s\\S]*?<img\\b[^>]*\\balt=")[^"]*(")/i, (_match, prefix, suffix) => `${prefix}${escapeHtml(name)} at Cosmetic House.lk${suffix}`);
-  output = output.replace(/(<nav class="breadcrumb">[\\s\\S]*?<span>)[^<]*(<\\/span>)/i, `$1${escapeHtml(name)}$2`);
-  output = output.replace(/(<p class="eyebrow">)[\\s\\S]*?(<\\/p>)/i, `$1${escapeHtml(brand)} / ${escapeHtml(category)}$2`);
-  output = output.replace(/(<h1>)[\\s\\S]*?(<\\/h1>)/i, `$1${escapeHtml(name)}$2`);
-  output = output.replace(/(<div class="seo-product-copy">[\\s\\S]*?<h1>[\\s\\S]*?<\\/h1>\\s*<p>)[\\s\\S]*?(<\\/p>)/i, `$1${escapeHtml(description)}$2`);
+  output = output.replace(/(<div class="seo-product-image">[\s\S]*?<img\b[^>]*\bsrc=")[^"]*(")/i, (_match, prefix, suffix) => `${prefix}../${imagePath}${suffix}`);
+  output = output.replace(/(<div class="seo-product-image">[\s\S]*?<img\b[^>]*\balt=")[^"]*(")/i, (_match, prefix, suffix) => `${prefix}${escapeHtml(name)} at Cosmetic House.lk${suffix}`);
+  output = output.replace(/(<nav class="breadcrumb">[\s\S]*?<span>)[^<]*(<\/span>)/i, `$1${escapeHtml(name)}$2`);
+  output = output.replace(/(<p class="eyebrow">)[\s\S]*?(<\/p>)/i, `$1${escapeHtml(brand)} / ${escapeHtml(category)}$2`);
+  output = output.replace(/(<h1>)[\s\S]*?(<\/h1>)/i, `$1${escapeHtml(name)}$2`);
+  output = output.replace(/(<div class="seo-product-copy">[\s\S]*?<h1>[\s\S]*?<\/h1>\s*<p>)[\s\S]*?(<\/p>)/i, `$1${escapeHtml(description)}$2`);
   output = replaceElementText(output, "strong", "seo-price", formatRetailPrice(price));
 
   const replacements = [
