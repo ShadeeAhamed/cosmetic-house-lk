@@ -93,3 +93,23 @@ test("skincare masks are not incorrectly described as hair-care products", () =>
   assert.doesNotMatch(skincareMask, /hair-care/);
   assert.match(hairOil, /hair-care/);
 });
+
+test("all 386 static product pages match catalogue prices and safe payment messaging", async () => {
+  const failures = [];
+  for (const product of catalogue) {
+    const html = await readFile(join(new URL("../products/", import.meta.url).pathname, `${product.slug}.html`), "utf8");
+    const expectedPrice = `LKR ${new Intl.NumberFormat("en-LK", { maximumFractionDigits: 0 }).format(product.price)}`;
+    if (!html.includes(`<strong class="seo-price">${expectedPrice}</strong>`)) failures.push(`${product.slug}: visible price mismatch`);
+    if (!html.includes("KOKO payments coming soon")) failures.push(`${product.slug}: missing inactive KOKO notice`);
+    if (/Or pay in 3\s*x\s*LKR|schema\.org\/InStock/.test(html)) failures.push(`${product.slug}: unverified payment or stock claim`);
+    const schemaText = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1];
+    try {
+      const schema = JSON.parse(schemaText || "null");
+      if (Number(schema?.offers?.price) !== Number(product.price)) failures.push(`${product.slug}: structured price mismatch`);
+      if (schema?.offers?.availability) failures.push(`${product.slug}: unverified schema availability`);
+    } catch {
+      failures.push(`${product.slug}: invalid product structured data`);
+    }
+  }
+  assert.deepEqual(failures, []);
+});
