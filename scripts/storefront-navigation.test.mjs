@@ -30,7 +30,7 @@ test("all static product pages return to the matching product detail and the ful
   const failures = [];
   for (const product of catalogue) {
     const html = await readFile(join(new URL("../products/", import.meta.url).pathname, `${product.slug}.html`), "utf8");
-    const viewHref = `href="../index.html#product/${product.slug}"`;
+    const viewHref = `href="../index.html#product/${encodeURIComponent(product.slug)}"`;
     if (!html.includes(viewHref)) failures.push(`${product.slug}: missing View product route`);
     if (!html.includes('href="../index.html#shop"')) failures.push(`${product.slug}: missing Shop all beauty route`);
     if (!html.includes('href="../index.html#top"') && !html.includes('href="../index.html"')) failures.push(`${product.slug}: missing home route`);
@@ -112,4 +112,18 @@ test("all 386 static product pages match catalogue prices and safe payment messa
     }
   }
   assert.deepEqual(failures, []);
+});
+
+test("product URLs preserve trademark symbols through URL encoding", () => {
+  const urlSource = script.match(/function productPageUrl\(product\) \{[\s\S]*?\n\}/)?.[0];
+  assert.ok(urlSource, "productPageUrl function should exist");
+  const productPageUrl = new Function(`${urlSource}; return productPageUrl;`)();
+  assert.equal(
+    productPageUrl({ slug:"sol-de-janeiro-beija-flor™-jet-set" }),
+    "products/sol-de-janeiro-beija-flor%E2%84%A2-jet-set.html",
+  );
+  assert.equal(
+    productPageUrl({ slug:"vaseline®-intensive-care-cocoa-radiant-gel-oil-200ml" }),
+    "products/vaseline%C2%AE-intensive-care-cocoa-radiant-gel-oil-200ml.html",
+  );
 });
