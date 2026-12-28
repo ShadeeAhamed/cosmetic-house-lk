@@ -586,16 +586,18 @@ function productNameText(product) {
 
 function productDisplayNote(product) {
   const note = String(product.note || "").trim();
-  if (note && !/beauty selected for cosmetic house lk customers/i.test(note)) return note;
+  if (note && !/beauty selected for cosmetic house lk customers|sale selected for cosmetic house lk customers/i.test(note)) return note;
   const text = productText(product);
-  if (/sunscreen|spf|sun/.test(text)) return "Daily SPF support for glowing Sri Lankan routines.";
-  if (/cleanser|face wash|cleansing|micellar|foam|wash/.test(text)) return "A gentle first step for clean, comfortable skin.";
-  if (/serum|ampoule|niacinamide|retinol|vitamin c|hyaluronic|peptide/.test(text)) return "A focused treatment step for a simple glow routine.";
-  if (/moistur|cream|lotion|barrier/.test(text)) return "Barrier-friendly comfort for soft, hydrated skin.";
-  if (/hair|shampoo|conditioner|mask/.test(text)) return "A polished hair-care pick for smoother routine days.";
-  if (/lip|makeup|foundation|mascara|blush|palette/.test(text)) return "A soft-glam beauty pick for everyday polish.";
-  if (/body|scrub|shower/.test(text)) return "Body-care comfort for a fresh, smooth routine.";
-  return "A curated beauty pick with routine support before checkout.";
+  if (/sunscreen|spf|sun care|uv|anthelios/.test(text)) return "Daily sun protection for a simple, consistent skincare routine.";
+  if (/cleanser|cleansing|face wash|micellar|cleansing foam/.test(text)) return "A gentle cleansing step to start your skincare routine.";
+  if (/hair|shampoo|conditioner|scalp|hair treatment/.test(text)) return "A hair-care step for your wash-day and styling routine.";
+  if (/fragrance|perfume|cologne|body mist|scent/.test(text)) return "A fragrance finishing touch for your everyday routine.";
+  if (/body|scrub|shower|deodorant/.test(text)) return "A body-care essential for your daily care routine.";
+  if (/lip|makeup|foundation|mascara|blush|palette|tint/.test(text)) return "A beauty finishing touch for everyday or occasion looks.";
+  if (/serum|ampoule|essence|toner|toner pad|retinol|retinal|niacinamide|vitamin c|hyaluronic|peptide|bha|aha/.test(text)) return "A focused skincare step to support a balanced routine.";
+  if (/mask/.test(text)) return "A treatment mask for a focused skincare routine.";
+  if (/moistur|cream|lotion|barrier|hydrating gel/.test(text)) return "A moisturising step for soft, comfortable skin.";
+  return "Explore this beauty pick and contact us for product and routine guidance.";
 }
 
 function inferBrand(product) {
@@ -765,10 +767,8 @@ function filteredProducts() {
 }
 
 function productTag(product) {
-  // Use a real product category rather than invented popularity or endorsement labels.
-  return product.category === "Best Moving"
-    ? (product.type || "Beauty")
-    : (product.category || product.type || "Beauty");
+  // The ribbon reflects the catalogue category, never an invented popularity or stock claim.
+  return product.category || product.type || "Beauty";
 }
 
 function stockLabel() {
