@@ -53,3 +53,12 @@ test("Back to shop closes the in-app product view and clears the product hash", 
   assert.match(script, /document\.body\.classList\.remove\("product-mode"\)/);
   assert.match(script, /history\.replaceState\(null, "", "#top"\)/);
 });
+
+test("category and brand links resolve to the live storefront filter instead of missing SEO anchors", () => {
+  assert.match(script, /function categoryPageUrl\(category\)[\s\S]*?index\.html\?category=\$\{encodeURIComponent\(category\)\}#shop/);
+  assert.match(script, /function brandPageUrl\(brand\)[\s\S]*?index\.html\?brand=\$\{encodeURIComponent\(brand\)\}#shop/);
+  assert.match(script, /function applyCatalogRouteFromUrl\(\)/);
+  assert.match(script, /params\.get\("category"\)/);
+  assert.match(script, /params\.get\("brand"\)/);
+  assert.match(script, /applyCatalogRouteFromUrl\(\);/);
+});
