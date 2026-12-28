@@ -6,8 +6,8 @@ on:
   pull_request:
   workflow_dispatch:
 
-# CI must be read-only. Product-page sync is validated in the runner; it must
-# never push generated changes back to a contributor branch from a PR workflow.
+# Pull-request validation stays read-only. Generated product pages are committed only
+# by the push-only development-branch job below, never by a pull_request workflow.
 permissions:
   contents: read
 
