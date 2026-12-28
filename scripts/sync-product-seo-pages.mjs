@@ -109,6 +109,14 @@ export function syncProductPageHtml(html, product) {
   output = output.replace(/(<p class="eyebrow">)[\s\S]*?(<\/p>)/i, `$1${escapeHtml(brand)} / ${escapeHtml(category)}$2`);
   output = output.replace(/(<h1>)[\s\S]*?(<\/h1>)/i, `$1${escapeHtml(name)}$2`);
   output = output.replace(/(<div class="seo-product-copy">[\s\S]*?<h1>[\s\S]*?<\/h1>\s*<p>)[\s\S]*?(<\/p>)/i, `$1${escapeHtml(description)}$2`);
+  const viewProductHref = `../index.html#product/${encodeURIComponent(product.slug)}`;
+  const viewProductLink = /<a class="button primary" href="[^"]*">View product<\/a>/i;
+  const shopAllLink = /<a class="button secondary" href="[^"]*">Shop all beauty<\/a>/i;
+  if (!viewProductLink.test(output) || !shopAllLink.test(output)) {
+    throw new Error(`Product navigation links are missing for ${product.slug}`);
+  }
+  output = output.replace(viewProductLink, `<a class="button primary" href="${viewProductHref}">View product</a>`);
+  output = output.replace(shopAllLink, '<a class="button secondary" href="../index.html#shop">Shop all beauty</a>');
   output = replaceElementText(output, "strong", "seo-price", formatRetailPrice(price));
 
   const replacements = [
