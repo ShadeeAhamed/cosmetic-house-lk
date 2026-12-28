@@ -14,7 +14,7 @@ test("syncs catalogue data across product page metadata, image, schema, and pric
   <meta property="og:description" content="Old description" />
   <meta property="og:image" content="https://cosmetichouse.com.lk/old.jpg" />
   <script type="application/ld+json">{"@type":"Product","name":"Old name","offers":{"@type":"Offer","priceCurrency":"LKR","price":3955,"availability":"https://schema.org/InStock"}}</script></head>
-  <body><nav class="breadcrumb"><span>Old name</span></nav>
+  <body><header><img src="../cosmetic-house-logo.jpeg" alt="Cosmetic House logo" /></header><nav class="breadcrumb"><span>Old name</span></nav>
   <div class="seo-product-image"><img src="../old.jpg" alt="Old name" /></div>
   <div class="seo-product-copy"><p class="eyebrow">Old brand / Old category</p><h1>Old name</h1><p>Old summary</p><strong class="seo-price">LKR 3,955</strong>
   <div class="koko-installment seo-koko"><span>Or pay in 3 x LKR 1,319 with KOKO</span></div></div>
